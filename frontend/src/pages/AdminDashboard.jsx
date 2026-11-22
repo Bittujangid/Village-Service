@@ -1114,7 +1114,7 @@ const AdminDashboard = () => {
 
                             {/* Ward */}
                             <td className="py-4 px-4">
-                              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold bg-slate-100 text-slate-800">
+                              <span className="inline-flex items-center p-[3px] justify-center whitespace-nowrap rounded-md text-xs font-bold bg-slate-100 text-slate-800">
                                 {isHi ? `वार्ड ${item.wardNumber ?? item.ward ?? 'अस्पष्ट'}` : `Ward ${item.wardNumber ?? item.ward ?? 'N/A'}`}
                               </span>
                             </td>
