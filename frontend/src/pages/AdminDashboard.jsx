@@ -798,7 +798,7 @@ const AdminDashboard = () => {
                   }`}
                   title={isHi ? 'प्रगति पर शिकायतें फ़िल्टर करें' : 'Filter by In Progress'}
                 >
-                  <Loader2 className="w-3.5 h-3.5 text-blue-500 mb-1 animate-[spin_4s_linear_infinite]" />
+                  <Loader2 className="w-3.5 h-3.5 text-blue-500 mb-1" />
                   <span className="text-blue-600 font-bold text-base sm:text-lg group-hover:scale-105 transition-transform">
                     {stats.inProgress}
                   </span>
