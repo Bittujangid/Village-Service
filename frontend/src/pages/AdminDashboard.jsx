@@ -1,5 +1,6 @@
 import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Clock, /* baki icons */ } from 'lucide-react';
 import {
   Bell,
   LogOut,
@@ -798,7 +799,7 @@ const AdminDashboard = () => {
                   }`}
                   title={isHi ? 'प्रगति पर शिकायतें फ़िल्टर करें' : 'Filter by In Progress'}
                 >
-                  <Loader2 className="w-3.5 h-3.5 text-blue-500 mb-1" />
+                  <Clock className="w-3.5 h-3.5 text-blue-500 mb-1" />
                   <span className="text-blue-600 font-bold text-base sm:text-lg group-hover:scale-105 transition-transform">
                     {stats.inProgress}
                   </span>
