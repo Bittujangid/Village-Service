@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X, FileText } from 'lucide-react';
 
@@ -18,6 +18,8 @@ const Modal = ({
   children,
   maxWidth = 'max-w-2xl',
 }) => {
+  const bodyRef = useRef(null);
+
   // Lock background body scroll while open and restore on close/unmount.
   // Keyed strictly on [isOpen] so closed sibling modals re-rendering with new onClose
   // callbacks cannot clear an open modal's scroll lock.
@@ -28,6 +30,49 @@ const Modal = ({
 
     return () => {
       document.body.style.overflow = '';
+    };
+  }, [isOpen]);
+
+  // Nudge a compositor repaint when returning from native camera/file picker on Android Chrome
+  useEffect(() => {
+    if (!isOpen) return;
+
+    let outerRafId = null;
+    let innerRafId = null;
+
+    const triggerRepaint = () => {
+      if (document.visibilityState === 'hidden') return;
+      const el = bodyRef.current;
+      if (!el) return;
+
+      if (outerRafId !== null) cancelAnimationFrame(outerRafId);
+      if (innerRafId !== null) cancelAnimationFrame(innerRafId);
+
+      outerRafId = requestAnimationFrame(() => {
+        outerRafId = null;
+        const savedScrollTop = el.scrollTop;
+        el.style.transform = 'translateZ(0)';
+        // Force layout read so Android Chrome re-rasterizes the full scrollable layer
+        void el.offsetHeight;
+
+        innerRafId = requestAnimationFrame(() => {
+          innerRafId = null;
+          el.style.transform = '';
+          if (el.scrollTop !== savedScrollTop) {
+            el.scrollTop = savedScrollTop;
+          }
+        });
+      });
+    };
+
+    window.addEventListener('focus', triggerRepaint);
+    document.addEventListener('visibilitychange', triggerRepaint);
+
+    return () => {
+      if (outerRafId !== null) cancelAnimationFrame(outerRafId);
+      if (innerRafId !== null) cancelAnimationFrame(innerRafId);
+      window.removeEventListener('focus', triggerRepaint);
+      document.removeEventListener('visibilitychange', triggerRepaint);
     };
   }, [isOpen]);
 
@@ -49,7 +94,7 @@ const Modal = ({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex h-dvh w-screen items-center justify-center overflow-hidden bg-black/60 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex h-dvh w-screen items-center justify-center overflow-hidden bg-black/60 p-4 sm:backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       onClick={(e) => {
@@ -90,7 +135,11 @@ const Modal = ({
         </div>
 
         {/* Scrollable Modal Body */}
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain touch-pan-y">
+        <div
+          ref={bodyRef}
+          className="min-h-0 flex-1 overflow-y-auto touch-pan-y transform-gpu will-change-scroll"
+          style={{ WebkitOverflowScrolling: 'touch' }}
+        >
           {children}
         </div>
       </div>
