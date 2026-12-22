@@ -1,13 +1,13 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { X, FileText } from 'lucide-react';
 
 /**
  * Responsive Modal Component
  *
- * Uses a locked dynamic-viewport backdrop (h-dvh w-screen overflow-hidden) and a
- * max-h-[90dvh] flex-col card with a single scrollable body (min-h-0 flex-1 overflow-y-auto)
- * so both desktop mouse-wheel and mobile touch scrolling always work inside the modal.
+ * Uses a plain fixed inset-0 backdrop and a max-h-[90%] flex-col card with a single
+ * non-composited scrollable body (min-h-0 flex-1 overflow-y-auto bg-white touch-pan-y)
+ * to avoid Android Chrome dvh and GPU layer clipping bugs after camera resume.
  */
 const Modal = ({
   isOpen,
@@ -18,8 +18,6 @@ const Modal = ({
   children,
   maxWidth = 'max-w-2xl',
 }) => {
-  const bodyRef = useRef(null);
-
   // Lock background body scroll while open and restore on close/unmount.
   // Keyed strictly on [isOpen] so closed sibling modals re-rendering with new onClose
   // callbacks cannot clear an open modal's scroll lock.
@@ -30,49 +28,6 @@ const Modal = ({
 
     return () => {
       document.body.style.overflow = '';
-    };
-  }, [isOpen]);
-
-  // Nudge a compositor repaint when returning from native camera/file picker on Android Chrome
-  useEffect(() => {
-    if (!isOpen) return;
-
-    let outerRafId = null;
-    let innerRafId = null;
-
-    const triggerRepaint = () => {
-      if (document.visibilityState === 'hidden') return;
-      const el = bodyRef.current;
-      if (!el) return;
-
-      if (outerRafId !== null) cancelAnimationFrame(outerRafId);
-      if (innerRafId !== null) cancelAnimationFrame(innerRafId);
-
-      outerRafId = requestAnimationFrame(() => {
-        outerRafId = null;
-        const savedScrollTop = el.scrollTop;
-        el.style.transform = 'translateZ(0)';
-        // Force layout read so Android Chrome re-rasterizes the full scrollable layer
-        void el.offsetHeight;
-
-        innerRafId = requestAnimationFrame(() => {
-          innerRafId = null;
-          el.style.transform = '';
-          if (el.scrollTop !== savedScrollTop) {
-            el.scrollTop = savedScrollTop;
-          }
-        });
-      });
-    };
-
-    window.addEventListener('focus', triggerRepaint);
-    document.addEventListener('visibilitychange', triggerRepaint);
-
-    return () => {
-      if (outerRafId !== null) cancelAnimationFrame(outerRafId);
-      if (innerRafId !== null) cancelAnimationFrame(innerRafId);
-      window.removeEventListener('focus', triggerRepaint);
-      document.removeEventListener('visibilitychange', triggerRepaint);
     };
   }, [isOpen]);
 
@@ -94,7 +49,7 @@ const Modal = ({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex h-dvh w-screen items-center justify-center overflow-hidden bg-black/60 p-4 sm:backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-black/60 p-4"
       role="dialog"
       aria-modal="true"
       onClick={(e) => {
@@ -102,7 +57,7 @@ const Modal = ({
       }}
     >
       <div
-        className={`relative flex max-h-[90dvh] w-full ${maxWidth} flex-col overflow-hidden rounded-2xl bg-white shadow-2xl`}
+        className={`relative flex max-h-[90%] w-full ${maxWidth} flex-col overflow-hidden rounded-2xl bg-white shadow-2xl`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Pinned Civic Header */}
@@ -136,8 +91,7 @@ const Modal = ({
 
         {/* Scrollable Modal Body */}
         <div
-          ref={bodyRef}
-          className="min-h-0 flex-1 overflow-y-auto touch-pan-y transform-gpu will-change-scroll"
+          className="min-h-0 flex-1 overflow-y-auto bg-white touch-pan-y"
           style={{ WebkitOverflowScrolling: 'touch' }}
         >
           {children}
