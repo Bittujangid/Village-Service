@@ -406,20 +406,20 @@ const GrievanceForm = ({ onSuccessClose }) => {
   // Image change handler
   const handleImageChange = (e) => {
     const file = e.target.files?.[0];
-    if (file) {
-      if (!file.type.startsWith('image/')) {
-        toast.error(lang === 'hi' ? 'कृपया केवल फोटो (Image file) चुनें' : 'Please select an image file only');
-        return;
-      }
-      if (file.size > 10 * 1024 * 1024) {
-        toast.error(lang === 'hi' ? 'फोटो का आकार 10MB से कम होना चाहिए' : 'Image size must be under 10MB');
-        return;
-      }
-      setImageFile(file);
-      setImagePreview(URL.createObjectURL(file));
-      if (errors.photo) {
-        setErrors((prev) => ({ ...prev, photo: '' }));
-      }
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      toast.error(lang === 'hi' ? 'कृपया केवल फोटो (Image file) चुनें' : 'Please select an image file only');
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error(lang === 'hi' ? 'फोटो का आकार 10MB से कम होना चाहिए' : 'Image size must be under 10MB');
+      return;
+    }
+    setImageFile(file);
+    setImagePreview(URL.createObjectURL(file));
+    if (errors.photo) {
+      setErrors((prev) => ({ ...prev, photo: '' }));
     }
   };
 
