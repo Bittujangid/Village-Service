@@ -1,13 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { 
-  Camera, 
-  CheckCircle2, 
-  AlertCircle, 
-  RefreshCw, 
-  X, 
-  UploadCloud, 
-  Send, 
-  ShieldCheck, 
+import {
+  Camera,
+  CheckCircle2,
+  AlertCircle,
+  RefreshCw,
+  X,
+  Send,
   Sparkles,
   KeyRound,
   Check,
@@ -15,7 +13,6 @@ import {
   Copy,
   Download,
   Landmark,
-  FileText
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { RecaptchaVerifier, signInWithPhoneNumber } from 'firebase/auth';
@@ -26,30 +23,252 @@ import { submitComplaint } from '../api/complaints';
 import { generateAiDescription } from '../api/ai';
 import { useLang } from '../context/LanguageContext';
 
-const getCategories = (lang) => [
-  { id: 'पानी / हैंडपंप', label: lang === 'hi' ? 'पानी / हैंडपंप' : 'Water / Handpump', emoji: '💧', sublabel: lang === 'hi' ? 'पेयजल एवं जल आपूर्ति' : 'Water Supply' },
-  { id: 'बिजली / स्ट्रीट लाइट', label: lang === 'hi' ? 'बिजली / स्ट्रीट लाइट' : 'Electricity / Streetlight', emoji: '⚡', sublabel: lang === 'hi' ? 'विद्युत एवं प्रकाश' : 'Electricity & Lights' },
-  { id: 'सड़क / नाली', label: lang === 'hi' ? 'सड़क / नाली' : 'Road / Drainage', emoji: '🛣️', sublabel: lang === 'hi' ? 'सड़क एवं जल निकासी' : 'Roads & Drainage' },
-  { id: 'सफाई व्यवस्था', label: lang === 'hi' ? 'सफाई व्यवस्था' : 'Sanitation & Cleanliness', emoji: '🧹', sublabel: lang === 'hi' ? 'कचरा एवं स्वच्छता' : 'Sanitation & Waste' },
-  { id: 'अन्य', label: lang === 'hi' ? 'अन्य समस्या' : 'Other Problem', emoji: '📋', sublabel: lang === 'hi' ? 'अन्य सामान्य विषय' : 'Other General Issues' },
+// Form defaults, validation limits, and OTP configuration
+const TOTAL_WARDS = 7;
+const WARDS = Array.from({ length: TOTAL_WARDS }, (_, index) => index + 1);
+const PHONE_REGEX = /^[6-9]\d{9}$/;
+const OTP_LENGTH = 6;
+const DEV_MODE_OTP_CODE = '123456';
+const OTP_RESEND_COOLDOWN_SECONDS = 60;
+const DEV_OTP_RESEND_COOLDOWN_SECONDS = 30;
+const MIN_NAME_LENGTH = 3;
+const MIN_DESCRIPTION_LENGTH = 10;
+const MAX_IMAGE_SIZE_MB = 10;
+const MAX_IMAGE_SIZE_BYTES = MAX_IMAGE_SIZE_MB * 1024 * 1024;
+const ALLOWED_IMAGE_MIME_PREFIX = 'image/';
+const DESKTOP_BREAKPOINT_PX = 640;
+const OTP_AUTOFOCUS_DELAY_MS = 150;
+const COPY_FEEDBACK_DURATION_MS = 2500;
+const RECEIPT_DOWNLOAD_SCALE = 2;
+
+const INITIAL_FORM_DATA = {
+  name: '',
+  phone: '',
+  ward: '',
+  category: '',
+  description: '',
+  email: '',
+};
+
+const DEV_OTP_ERROR_CODES = [
+  'auth/billing-not-enabled',
+  'auth/operation-not-allowed',
+  'auth/quota-exceeded',
+  'auth/too-many-requests',
+  'auth/internal-error',
 ];
 
-const WARDS = Array.from({ length: 7 }, (_, i) => i + 1);
+const DEV_OTP_TOAST_STYLE = {
+  background: '#064e3b',
+  color: '#ecfdf5',
+  fontWeight: '600',
+  borderRadius: '12px',
+  border: '1px solid #10b981',
+};
 
+const INPUT_ERROR_CLASSES =
+  'border-red-400 bg-red-50/30 focus:border-red-500 focus:ring-2 focus:ring-red-500/20';
+const INPUT_DEFAULT_CLASSES =
+  'border-slate-300 bg-slate-50/50 hover:bg-white focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20';
+
+// Return localized complaint categories for the selector cards
+const getCategories = (lang) => {
+  const isHi = lang === 'hi';
+  return [
+    {
+      id: 'पानी / हैंडपंप',
+      label: isHi ? 'पानी / हैंडपंप' : 'Water / Handpump',
+      emoji: '💧',
+      sublabel: isHi ? 'पेयजल एवं जल आपूर्ति' : 'Water Supply',
+    },
+    {
+      id: 'बिजली / स्ट्रीट लाइट',
+      label: isHi ? 'बिजली / स्ट्रीट लाइट' : 'Electricity / Streetlight',
+      emoji: '⚡',
+      sublabel: isHi ? 'विद्युत एवं प्रकाश' : 'Electricity & Lights',
+    },
+    {
+      id: 'सड़क / नाली',
+      label: isHi ? 'सड़क / नाली' : 'Road / Drainage',
+      emoji: '🛣️',
+      sublabel: isHi ? 'सड़क एवं जल निकासी' : 'Roads & Drainage',
+    },
+    {
+      id: 'सफाई व्यवस्था',
+      label: isHi ? 'सफाई व्यवस्था' : 'Sanitation & Cleanliness',
+      emoji: '🧹',
+      sublabel: isHi ? 'कचरा एवं स्वच्छता' : 'Sanitation & Waste',
+    },
+    {
+      id: 'अन्य',
+      label: isHi ? 'अन्य समस्या' : 'Other Problem',
+      emoji: '📋',
+      sublabel: isHi ? 'अन्य सामान्य विषय' : 'Other General Issues',
+    },
+  ];
+};
+
+// Check whether a Firebase OTP error should fall back to Dev Mode test OTP
+const isDevOtpFallbackError = (error) => {
+  if (error && DEV_OTP_ERROR_CODES.includes(error.code)) {
+    return true;
+  }
+
+  if (error && error.message && error.message.toLowerCase().includes('billing')) {
+    return true;
+  }
+
+  return false;
+};
+
+// Build a user-friendly error message when sending an SMS OTP fails
+const getSendOtpErrorMessage = (error, isHi) => {
+  if (error && error.code === 'auth/invalid-phone-number') {
+    if (isHi) {
+      return 'अमान्य मोबाइल नंबर दर्ज किया गया है।';
+    }
+    return 'Invalid phone number format.';
+  }
+
+  if (error && error.message) {
+    return error.message;
+  }
+
+  if (isHi) {
+    return 'OTP भेजने में विफल। कृपया पुनः प्रयास करें।';
+  }
+  return 'Failed to send OTP. Please try again.';
+};
+
+// Build a user-friendly error message when verifying an SMS OTP fails
+const getVerifyOtpErrorMessage = (error, isHi) => {
+  if (error && error.code === 'auth/invalid-verification-code') {
+    if (isHi) {
+      return 'गलत OTP कोड। कृपया SMS में प्राप्त 6-अंकीय कोड दर्ज करें।';
+    }
+    return 'Invalid OTP code. Please re-check the SMS code.';
+  }
+
+  if (error && error.code === 'auth/code-expired') {
+    if (isHi) {
+      return 'OTP की समय सीमा समाप्त हो गई है। कृपया पुनः नया OTP भेजें।';
+    }
+    return 'OTP expired. Please request a new OTP.';
+  }
+
+  if (error && error.message) {
+    return error.message;
+  }
+
+  if (isHi) {
+    return 'गलत OTP कोड। कृपया सही कोड दर्ज करें।';
+  }
+  return 'Invalid OTP code. Please enter the correct code.';
+};
+
+// Convert an image File into a base64 data URL string for the AI Vision endpoint
+const readFileAsDataUrl = (file) => {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.readAsDataURL(file);
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = (err) => reject(err);
+  });
+};
+
+// Build the multipart FormData payload using the exact field names expected by the backend
+const buildComplaintFormData = (formData, imageFile) => {
+  const payload = new FormData();
+  payload.append('citizenName', formData.name.trim());
+  payload.append('phone', formData.phone.trim());
+  payload.append('wardNumber', String(formData.ward));
+  payload.append('category', formData.category);
+  payload.append('description', formData.description.trim());
+
+  if (formData.email && formData.email.trim()) {
+    payload.append('email', formData.email.trim().toLowerCase());
+  }
+
+  if (imageFile) {
+    payload.append('image', imageFile);
+  }
+
+  return payload;
+};
+
+// Extract the tracking ID from the backend response regardless of nesting depth
+const extractTrackingId = (response) => {
+  if (response && response.trackingId) {
+    return response.trackingId;
+  }
+
+  if (response && response.data && response.data.trackingId) {
+    return response.data.trackingId;
+  }
+
+  if (response && response.data && response.data.data && response.data.data.trackingId) {
+    return response.data.data.trackingId;
+  }
+
+  if (response && response.complaint && response.complaint.trackingId) {
+    return response.complaint.trackingId;
+  }
+
+  return '';
+};
+
+// Format the complaint submission timestamp for the digital receipt
+const formatReceiptDate = (isoString, lang) => {
+  try {
+    const date = isoString ? new Date(isoString) : new Date();
+    const locale = lang === 'hi' ? 'hi-IN' : 'en-US';
+    return date.toLocaleString(locale, {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+    });
+  } catch {
+    return new Date().toLocaleDateString();
+  }
+};
+
+// Copy text to clipboard using the modern API with a legacy textarea fallback
+const copyTextToClipboard = async (text) => {
+  if (navigator && navigator.clipboard && navigator.clipboard.writeText) {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+
+  const textarea = document.createElement('textarea');
+  textarea.value = text;
+  document.body.appendChild(textarea);
+  textarea.select();
+  document.execCommand('copy');
+  document.body.removeChild(textarea);
+};
+
+// Return border/focus Tailwind classes for text inputs based on validation state
+const getFieldStateClasses = (hasError) => {
+  if (hasError) {
+    return INPUT_ERROR_CLASSES;
+  }
+  return INPUT_DEFAULT_CLASSES;
+};
+
+/**
+ * Citizen complaint registration form with Firebase Phone OTP verification,
+ * photo upload, optional Gemini AI description writing, and digital receipt view.
+ */
 const GrievanceForm = ({ onSuccessClose }) => {
   const { lang, t } = useLang();
   const isHi = lang === 'hi';
   const categories = getCategories(lang);
 
-  const [formData, setFormData] = useState({
-    name: '',
-    phone: '',
-    ward: '',
-    category: '',
-    description: '',
-    email: '',
-  });
-
+  // Core form, upload, submission, and receipt states
+  const [formData, setFormData] = useState(INITIAL_FORM_DATA);
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState(null);
   const [errors, setErrors] = useState({});
@@ -60,7 +279,7 @@ const GrievanceForm = ({ onSuccessClose }) => {
   const [isDownloading, setIsDownloading] = useState(false);
   const receiptRef = useRef(null);
 
-  // Phone OTP States
+  // Phone OTP verification states
   const [isPhoneVerified, setIsPhoneVerified] = useState(false);
   const [isDevOtp, setIsDevOtp] = useState(false);
   const [otpSent, setOtpSent] = useState(false);
@@ -73,7 +292,7 @@ const GrievanceForm = ({ onSuccessClose }) => {
   const otpInputRef = useRef(null);
   const recaptchaVerifierRef = useRef(null);
 
-  // Helper to completely clean up and hide reCAPTCHA badge from DOM
+  // Clear and hide any Firebase reCAPTCHA verifier instance and floating badge
   const cleanupRecaptcha = () => {
     try {
       if (recaptchaVerifierRef.current) {
@@ -94,7 +313,6 @@ const GrievanceForm = ({ onSuccessClose }) => {
     }
 
     try {
-      // Find all reCAPTCHA badges in DOM and hide / disable pointer events
       const badges = document.querySelectorAll('.grecaptcha-badge');
       badges.forEach((badge) => {
         badge.style.display = 'none';
@@ -116,27 +334,52 @@ const GrievanceForm = ({ onSuccessClose }) => {
     }
   };
 
-  // Scroll the modal's own scrollable container back to show the focused content.
-  // We intentionally do NOT call window.scrollTo() here — that triggers a
-  // viewport repaint on Android Chrome that collapses the modal height into a
-  // white dead-zone whenever the virtual keyboard dismisses.
-  const handleInputBlur = () => {
-    // No-op: the modal scroll container handles its own scroll position.
-    // Removing window.scrollTo() prevents the Android Chrome blank-gap bug.
+  // Reset phone OTP verification state when the user changes or edits the phone number
+  const resetOtpState = () => {
+    setIsPhoneVerified(false);
+    setIsDevOtp(false);
+    setOtpSent(false);
+    setOtpCode('');
   };
 
-  // OTP Resend Cooldown Timer
-  useEffect(() => {
-    let timer;
-    if (resendCooldown > 0) {
-      timer = setInterval(() => {
-        setResendCooldown((prev) => (prev > 0 ? prev - 1 : 0));
-      }, 1000);
+  // Mark the mobile number as verified and clean up reCAPTCHA/mobile keyboard focus
+  const markPhoneAsVerified = (successMessage) => {
+    setIsPhoneVerified(true);
+    setOtpSent(false);
+    setOtpCode('');
+    setErrors((prev) => ({ ...prev, phone: '' }));
+    cleanupRecaptcha();
+
+    if (document.activeElement && typeof document.activeElement.blur === 'function') {
+      document.activeElement.blur();
     }
+
+    toast.success(successMessage);
+  };
+
+  // Intentionally do NOT call window.scrollTo() on input blur — on Android Chrome
+  // that triggers a viewport repaint that can collapse the modal height.
+  const handleInputBlur = () => {};
+
+  // Tick down the OTP resend cooldown timer once per second
+  useEffect(() => {
+    if (resendCooldown <= 0) {
+      return undefined;
+    }
+
+    const timer = setInterval(() => {
+      setResendCooldown((prev) => {
+        if (prev > 0) {
+          return prev - 1;
+        }
+        return 0;
+      });
+    }, 1000);
+
     return () => clearInterval(timer);
   }, [resendCooldown]);
 
-  // Clean up reCAPTCHA verifier on unmount
+  // Clean up reCAPTCHA verifier and body class when the form unmounts
   useEffect(() => {
     return () => {
       cleanupRecaptcha();
@@ -144,44 +387,48 @@ const GrievanceForm = ({ onSuccessClose }) => {
     };
   }, []);
 
-  // Ensure reCAPTCHA badge is permanently hidden whenever phone is verified
+  // Keep the reCAPTCHA badge hidden after phone verification completes
   useEffect(() => {
     if (isPhoneVerified) {
       cleanupRecaptcha();
     }
   }, [isPhoneVerified]);
 
-  // Autofocus OTP input when OTP is sent (desktop only to prevent mobile keyboard viewport shifts)
+  // Autofocus the OTP field on desktop only (avoids mobile keyboard viewport jumps)
   useEffect(() => {
-    if (otpSent && !isPhoneVerified && window.innerWidth >= 640) {
+    if (otpSent && !isPhoneVerified && window.innerWidth >= DESKTOP_BREAKPOINT_PX) {
       const timer = setTimeout(() => {
         otpInputRef.current?.focus();
-      }, 150);
+      }, OTP_AUTOFOCUS_DELAY_MS);
       return () => clearTimeout(timer);
     }
+
+    return undefined;
   }, [otpSent, isPhoneVerified]);
 
-  // Initialize Firebase RecaptchaVerifier
+  // Initialize a fresh invisible Firebase RecaptchaVerifier for SMS OTP
   const initRecaptchaVerifier = () => {
     cleanupRecaptcha();
     document.body.classList.remove('recaptcha-verified');
 
     const container = document.getElementById('recaptcha-container');
-    if (!container) return null;
+    if (!container) {
+      return null;
+    }
 
     try {
       const verifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
         size: 'invisible',
         callback: () => {
-          // reCAPTCHA solved
+          // reCAPTCHA solved automatically
         },
         'expired-callback': () => {
           toast.error(
-            lang === 'hi'
+            isHi
               ? 'reCAPTCHA सत्यापन समाप्त हो गया। कृपया पुनः प्रयास करें।'
               : 'reCAPTCHA expired. Please try again.'
           );
-        }
+        },
       });
       recaptchaVerifierRef.current = verifier;
       window.recaptchaVerifier = verifier;
@@ -192,31 +439,31 @@ const GrievanceForm = ({ onSuccessClose }) => {
     }
   };
 
-  // Send SMS OTP via Firebase Phone Auth
+  // Validate the mobile number and send an SMS OTP via Firebase (with Dev Mode fallback)
   const handleSendOtp = async () => {
-    const phoneRegex = /^[6-9]\d{9}$/;
     const cleanPhone = formData.phone.trim();
 
-    if (!cleanPhone || !phoneRegex.test(cleanPhone)) {
+    // Step 1: Make sure the mobile number is a valid 10-digit Indian number
+    if (!cleanPhone || !PHONE_REGEX.test(cleanPhone)) {
       setErrors((prev) => ({
         ...prev,
-        phone:
-          lang === 'hi'
-            ? 'कृपया 10 अंकों का वैध मोबाइल नंबर दर्ज करें (6-9 से शुरू)'
-            : 'Please enter a valid 10-digit mobile number starting with 6-9'
+        phone: isHi
+          ? 'कृपया 10 अंकों का वैध मोबाइल नंबर दर्ज करें (6-9 से शुरू)'
+          : 'Please enter a valid 10-digit mobile number starting with 6-9',
       }));
       return;
     }
 
     setIsSendingOtp(true);
-    setOtpCode(''); // Ensure input starts completely empty
+    setOtpCode('');
     setIsDevOtp(false);
 
     try {
+      // Step 2: Initialize invisible reCAPTCHA and ask Firebase to send the SMS code
       const verifier = initRecaptchaVerifier();
       if (!verifier) {
         throw new Error(
-          lang === 'hi'
+          isHi
             ? 'reCAPTCHA लोड नहीं हो सका। कृपया पुनः प्रयास करें।'
             : 'reCAPTCHA could not be initialized. Please try again.'
         );
@@ -224,78 +471,46 @@ const GrievanceForm = ({ onSuccessClose }) => {
 
       const formattedPhone = `+91${cleanPhone}`;
       const confirmation = await signInWithPhoneNumber(auth, formattedPhone, verifier);
+
       setConfirmationResult(confirmation);
       setIsDevOtp(false);
       setOtpSent(true);
-      setOtpCode(''); // Keep input field empty for real user SMS code
-      setResendCooldown(60);
+      setOtpCode('');
+      setResendCooldown(OTP_RESEND_COOLDOWN_SECONDS);
       toast.success(
         t.otpSentSuccess ||
-        (lang === 'hi'
-          ? 'OTP आपके मोबाइल पर भेज दिया गया है।'
-          : 'OTP has been sent to your mobile.')
+          (isHi ? 'OTP आपके मोबाइल पर भेज दिया गया है।' : 'OTP has been sent to your mobile.')
       );
     } catch (error) {
       console.warn('Firebase send OTP attempt note:', error?.code || error?.message);
 
-      // Check for billing-not-enabled, operation-not-allowed, or quota/network issues
-      const isBillingOrDevError =
-        error?.code === 'auth/billing-not-enabled' ||
-        error?.code === 'auth/operation-not-allowed' ||
-        error?.code === 'auth/quota-exceeded' ||
-        error?.code === 'auth/too-many-requests' ||
-        error?.code === 'auth/internal-error' ||
-        (error?.message && error.message.toLowerCase().includes('billing'));
-
-      if (isBillingOrDevError) {
-        // Dynamic Fallback for ANY Number during development/testing
-        // Do NOT show a blocking red toast
+      // Step 3: Fall back to Dev Mode test OTP when billing/quota is unavailable
+      if (isDevOtpFallbackError(error)) {
         setIsDevOtp(true);
         setConfirmationResult(null);
         setOtpSent(true);
         setOtpCode('');
-        setResendCooldown(30);
+        setResendCooldown(DEV_OTP_RESEND_COOLDOWN_SECONDS);
 
         toast(
-          lang === 'hi'
-            ? 'Dev Mode Active: Please use test code 123456 to verify.'
-            : 'Dev Mode Active: Please use test code 123456 to verify.',
+          'Dev Mode Active: Please use test code 123456 to verify.',
           {
             icon: 'ℹ️',
             duration: 6000,
-            style: {
-              background: '#064e3b',
-              color: '#ecfdf5',
-              fontWeight: '600',
-              borderRadius: '12px',
-              border: '1px solid #10b981'
-            }
+            style: DEV_OTP_TOAST_STYLE,
           }
         );
       } else {
-        // Genuine invalid phone number format
-        let errorMsg =
-          lang === 'hi'
-            ? 'OTP भेजने में विफल। कृपया पुनः प्रयास करें।'
-            : 'Failed to send OTP. Please try again.';
-
-        if (error?.code === 'auth/invalid-phone-number') {
-          errorMsg =
-            lang === 'hi'
-              ? 'अमान्य मोबाइल नंबर दर्ज किया गया है।'
-              : 'Invalid phone number format.';
-        } else if (error?.message) {
-          errorMsg = error.message;
-        }
-
-        toast.error(errorMsg);
+        toast.error(getSendOtpErrorMessage(error, isHi));
       }
 
-      // Clear verifier on failure so next attempt gets a fresh verifier
+      // Clear failed verifier so the next OTP request starts cleanly
       if (window.recaptchaVerifier) {
         try {
           window.recaptchaVerifier.clear();
-        } catch (e) {}
+        } catch {
+          // Ignore cleanup errors from an already-disposed verifier
+        }
         window.recaptchaVerifier = null;
       }
     } finally {
@@ -303,99 +518,55 @@ const GrievanceForm = ({ onSuccessClose }) => {
     }
   };
 
-  // Verify SMS OTP
+  // Verify the entered 6-digit OTP against either Dev Mode or Firebase confirmation
   const handleVerifyOtp = async () => {
     const cleanOtp = otpCode.trim();
-    if (!cleanOtp || cleanOtp.length !== 6) {
-      toast.error(
-        lang === 'hi'
-          ? 'कृपया 6 अंकों का OTP दर्ज करें'
-          : 'Please enter a 6-digit OTP'
-      );
+
+    if (!cleanOtp || cleanOtp.length !== OTP_LENGTH) {
+      toast.error(isHi ? 'कृपया 6 अंकों का OTP दर्ज करें' : 'Please enter a 6-digit OTP');
       return;
     }
 
     setIsVerifyingOtp(true);
     try {
-      // 1. If Dev Mode is active (Billing not enabled / Quota fallback)
+      // Case 1: Dev Mode fallback verification
       if (isDevOtp) {
-        if (cleanOtp === '123456') {
-          setIsPhoneVerified(true);
-          setOtpSent(false);
-          setOtpCode('');
-          setErrors((prev) => ({ ...prev, phone: '' }));
-          cleanupRecaptcha();
-          if (document.activeElement && typeof document.activeElement.blur === 'function') {
-            document.activeElement.blur();
-          }
-          toast.success(
-            lang === 'hi'
-              ? 'नंबर सफलतापूर्वक सत्यापित (Dev Mode)'
-              : 'Phone Verified (Dev Mode)'
+        if (cleanOtp === DEV_MODE_OTP_CODE) {
+          markPhoneAsVerified(
+            isHi ? 'नंबर सफलतापूर्वक सत्यापित (Dev Mode)' : 'Phone Verified (Dev Mode)'
           );
           return;
-        } else {
-          throw new Error(
-            lang === 'hi'
-              ? 'अमान्य OTP कोड। Dev Mode में 123456 दर्ज करें।'
-              : 'Invalid OTP code. In Dev Mode, please enter 123456.'
-          );
         }
+
+        throw new Error(
+          isHi
+            ? 'अमान्य OTP कोड। Dev Mode में 123456 दर्ज करें।'
+            : 'Invalid OTP code. In Dev Mode, please enter 123456.'
+        );
       }
 
-      // 2. Real Firebase confirmation (test number in Firebase console or live SMS)
+      // Case 2: Live Firebase SMS OTP verification
       if (confirmationResult) {
         await confirmationResult.confirm(cleanOtp);
-        setIsPhoneVerified(true);
-        setOtpSent(false);
-        setOtpCode('');
-        setErrors((prev) => ({ ...prev, phone: '' }));
-        cleanupRecaptcha();
-        if (document.activeElement && typeof document.activeElement.blur === 'function') {
-          document.activeElement.blur();
-        }
-        toast.success(
+        markPhoneAsVerified(
           t.otpVerifySuccess ||
-          (lang === 'hi'
-            ? 'मोबाइल नंबर सफलतापूर्वक सत्यापित हुआ!'
-            : 'Mobile number verified successfully!')
+            (isHi ? 'मोबाइल नंबर सफलतापूर्वक सत्यापित हुआ!' : 'Mobile number verified successfully!')
         );
         return;
       }
 
       throw new Error(
-        lang === 'hi'
-          ? 'कृपया पहले "OTP भेजें" पर क्लिक करें।'
-          : 'Please send OTP first.'
+        isHi ? 'कृपया पहले "OTP भेजें" पर क्लिक करें।' : 'Please send OTP first.'
       );
     } catch (error) {
       console.error('Firebase verify OTP error:', error);
-      let errorMsg =
-        lang === 'hi'
-          ? 'गलत OTP कोड। कृपया सही कोड दर्ज करें।'
-          : 'Invalid OTP code. Please enter the correct code.';
-
-      if (error?.code === 'auth/invalid-verification-code') {
-        errorMsg =
-          lang === 'hi'
-            ? 'गलत OTP कोड। कृपया SMS में प्राप्त 6-अंकीय कोड दर्ज करें।'
-            : 'Invalid OTP code. Please re-check the SMS code.';
-      } else if (error?.code === 'auth/code-expired') {
-        errorMsg =
-          lang === 'hi'
-            ? 'OTP की समय सीमा समाप्त हो गई है। कृपया पुनः नया OTP भेजें।'
-            : 'OTP expired. Please request a new OTP.';
-      } else if (error?.message) {
-        errorMsg = error.message;
-      }
-
-      toast.error(errorMsg);
+      toast.error(getVerifyOtpErrorMessage(error, isHi));
     } finally {
       setIsVerifyingOtp(false);
     }
   };
 
-  // Field change handler
+  // Update a single form field value and clear its validation error if present
   const handleChange = (field, value) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
     if (errors[field]) {
@@ -403,26 +574,56 @@ const GrievanceForm = ({ onSuccessClose }) => {
     }
   };
 
-  // Image change handler
+  // Update phone digits only and reset OTP status if the verified/sent number changes
+  const handlePhoneInputChange = (e) => {
+    const digitsOnly = e.target.value.replace(/\D/g, '');
+    handleChange('phone', digitsOnly);
+    if (isPhoneVerified || otpSent) {
+      resetOtpState();
+    }
+  };
+
+  // Validate photo type and file size; return an error message string or null
+  const validateImageFile = (file) => {
+    if (!file.type.startsWith(ALLOWED_IMAGE_MIME_PREFIX)) {
+      if (isHi) {
+        return 'कृपया केवल फोटो (Image file) चुनें';
+      }
+      return 'Please select an image file only';
+    }
+
+    if (file.size > MAX_IMAGE_SIZE_BYTES) {
+      if (isHi) {
+        return 'फोटो का आकार 10MB से कम होना चाहिए';
+      }
+      return 'Image size must be under 10MB';
+    }
+
+    return null;
+  };
+
+  // Handle photo selection; return early if the user cancels the camera or file picker
   const handleImageChange = (e) => {
     const file = e.target.files?.[0];
-    if (!file) return;
+    if (!file) {
+      return;
+    }
 
-    if (!file.type.startsWith('image/')) {
-      toast.error(lang === 'hi' ? 'कृपया केवल फोटो (Image file) चुनें' : 'Please select an image file only');
+    const validationError = validateImageFile(file);
+    if (validationError) {
+      toast.error(validationError);
       return;
     }
-    if (file.size > 10 * 1024 * 1024) {
-      toast.error(lang === 'hi' ? 'फोटो का आकार 10MB से कम होना चाहिए' : 'Image size must be under 10MB');
-      return;
-    }
+
     setImageFile(file);
     setImagePreview(URL.createObjectURL(file));
+
     if (errors.photo) {
       setErrors((prev) => ({ ...prev, photo: '' }));
     }
   };
 
+  // Clear the selected photo file and revoke its temporary preview URL
   const handleRemoveImage = () => {
     setImageFile(null);
     if (imagePreview) {
@@ -431,30 +632,22 @@ const GrievanceForm = ({ onSuccessClose }) => {
     }
   };
 
-  // AI Auto-Write Description using Gemini Vision
+  // Ask Gemini Vision AI to draft a complaint description from the uploaded photo
   const handleAiGenerateDescription = async () => {
+    // Step 1: Ensure a photo is attached before calling the AI service
     if (!imageFile) {
-      toast(
-        isHi ? 'कृपया पहले समस्या की फोटो संलग्न करें' : 'Please attach a photo first',
-        { icon: '📸' }
-      );
-      setErrors((prev) => ({
-        ...prev,
-        photo: isHi ? 'कृपया पहले समस्या की फोटो संलग्न करें' : 'Please attach a photo first',
-      }));
+      const missingPhotoMessage = isHi
+        ? 'कृपया पहले समस्या की फोटो संलग्न करें'
+        : 'Please attach a photo first';
+      toast(missingPhotoMessage, { icon: '📸' });
+      setErrors((prev) => ({ ...prev, photo: missingPhotoMessage }));
       return;
     }
 
     setIsGeneratingAi(true);
     try {
-      // Convert image file to base64 data URL
-      const base64Data = await new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.readAsDataURL(imageFile);
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = (err) => reject(err);
-      });
-
+      // Step 2: Convert the image to base64 and send it to the backend AI API
+      const base64Data = await readFileAsDataUrl(imageFile);
       const res = await generateAiDescription({
         imageBase64: base64Data,
         ward: formData.ward,
@@ -462,7 +655,8 @@ const GrievanceForm = ({ onSuccessClose }) => {
         language: lang,
       });
 
-      if (res?.description) {
+      // Step 3: Fill the description textarea when the AI returns text
+      if (res && res.description) {
         setFormData((prev) => ({
           ...prev,
           description: res.description,
@@ -473,36 +667,37 @@ const GrievanceForm = ({ onSuccessClose }) => {
           return next;
         });
         toast.success(
-          t.aiGeneratedSuccess || (isHi ? 'AI द्वारा विवरण लिखा गया!' : 'Description generated with AI!')
+          t.aiGeneratedSuccess ||
+            (isHi ? 'AI द्वारा विवरण लिखा गया!' : 'Description generated with AI!')
         );
       }
     } catch (err) {
       console.warn('AI generate description error:', err);
-      const msg =
+      const errorMessage =
         err?.response?.data?.message ||
         (isHi ? 'AI विवरण तैयार करने में समस्या आई' : 'Failed to generate AI description');
-      toast.error(msg);
+      toast.error(errorMessage);
     } finally {
       setIsGeneratingAi(false);
     }
   };
 
-  // Validation
-  const validate = () => {
+  // Validate every required complaint field and return a map of field error messages
+  const buildValidationErrors = () => {
     const newErrors = {};
 
-    if (!formData.name.trim() || formData.name.trim().length < 3) {
-      newErrors.name = lang === 'hi'
+    const trimmedName = formData.name.trim();
+    if (!trimmedName || trimmedName.length < MIN_NAME_LENGTH) {
+      newErrors.name = isHi
         ? 'कृपया अपना पूरा नाम लिखें (न्यूनतम 3 अक्षर)'
         : 'Please enter your full name (minimum 3 characters)';
     }
 
-    // Indian 10-digit mobile number validation
-    const phoneRegex = /^[6-9]\d{9}$/;
-    if (!formData.phone.trim()) {
-      newErrors.phone = lang === 'hi' ? 'मोबाइल नंबर अनिवार्य है' : 'Mobile number is required';
-    } else if (!phoneRegex.test(formData.phone.trim())) {
-      newErrors.phone = lang === 'hi'
+    const trimmedPhone = formData.phone.trim();
+    if (!trimmedPhone) {
+      newErrors.phone = isHi ? 'मोबाइल नंबर अनिवार्य है' : 'Mobile number is required';
+    } else if (!PHONE_REGEX.test(trimmedPhone)) {
+      newErrors.phone = isHi
         ? 'कृपया 10 अंकों का वैध मोबाइल नंबर दर्ज करें (6-9 से शुरू)'
         : 'Please enter a valid 10-digit mobile number starting with 6-9';
     } else if (!isPhoneVerified) {
@@ -510,15 +705,16 @@ const GrievanceForm = ({ onSuccessClose }) => {
     }
 
     if (!formData.ward) {
-      newErrors.ward = lang === 'hi' ? 'कृपया अपना वार्ड नंबर चुनें' : 'Please select your ward number';
+      newErrors.ward = isHi ? 'कृपया अपना वार्ड नंबर चुनें' : 'Please select your ward number';
     }
 
     if (!formData.category) {
-      newErrors.category = lang === 'hi' ? 'कृपया समस्या का प्रकार चुनें' : 'Please select the issue category';
+      newErrors.category = isHi ? 'कृपया समस्या का प्रकार चुनें' : 'Please select the issue category';
     }
 
-    if (!formData.description.trim() || formData.description.trim().length < 10) {
-      newErrors.description = lang === 'hi'
+    const trimmedDescription = formData.description.trim();
+    if (!trimmedDescription || trimmedDescription.length < MIN_DESCRIPTION_LENGTH) {
+      newErrors.description = isHi
         ? 'कृपया समस्या का विस्तृत विवरण लिखें (न्यूनतम 10 अक्षर)'
         : 'Please describe the issue in detail (minimum 10 characters)';
     }
@@ -527,57 +723,52 @@ const GrievanceForm = ({ onSuccessClose }) => {
       newErrors.photo = 'कृपया समस्या की फोटो अपलोड करें (Photo is required)';
     }
 
+    return newErrors;
+  };
+
+  // Run form validation, update inline error messages, and return whether the form is valid
+  const validate = () => {
+    const newErrors = buildValidationErrors();
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
 
-  // Form submit handler
+  // Validate inputs, upload the complaint + photo, and switch to the receipt view on success
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    // Step 1: Ensure a photo is attached before running full validation
     if (!imageFile) {
       toast.error('कृपया समस्या की फोटो अपलोड करें (Photo is required)');
       return;
     }
 
+    // Step 2: Validate all form fields and phone OTP status
     if (!validate()) {
       if (!isPhoneVerified) {
         toast.error(t.otpRequired);
       } else {
-        toast.error(lang === 'hi' ? 'कृपया फॉर्म में दी गई त्रुटियों को ठीक करें' : 'Please fix the errors in the form');
+        toast.error(
+          isHi ? 'कृपया फॉर्म में दी गई त्रुटियों को ठीक करें' : 'Please fix the errors in the form'
+        );
       }
       return;
     }
 
     setIsSubmitting(true);
     try {
-      // Build FormData payload for multipart/form-data support
-      const payload = new FormData();
-      payload.append('citizenName', formData.name.trim());   // backend expects 'citizenName'
-      payload.append('phone', formData.phone.trim());
-      payload.append('wardNumber', String(formData.ward));   // backend expects 'wardNumber'
-      payload.append('category', formData.category);
-      payload.append('description', formData.description.trim());
-      if (formData.email && formData.email.trim()) {
-        payload.append('email', formData.email.trim().toLowerCase());
-      }
-      if (imageFile) {
-        payload.append('image', imageFile);
-      }
-
+      // Step 3: Build FormData and send the complaint to the backend API
+      const payload = buildComplaintFormData(formData, imageFile);
       const response = await submitComplaint(payload);
-
-      // Backend returns: { success: true, trackingId, data: { trackingId, ... } }
-      const trackingId =
-        response?.trackingId ||
-        response?.data?.trackingId ||
-        response?.data?.data?.trackingId ||
-        response?.complaint?.trackingId;
+      const trackingId = extractTrackingId(response);
 
       if (!trackingId) {
-        throw new Error(lang === 'hi' ? 'सर्वर से ट्रैकिंग ID प्राप्त नहीं हुई।' : 'Did not receive Tracking ID from server.');
+        throw new Error(
+          isHi ? 'सर्वर से ट्रैकिंग ID प्राप्त नहीं हुई।' : 'Did not receive Tracking ID from server.'
+        );
       }
 
+      // Step 4: Store submitted details to display the digital civic receipt
       setSuccessResult({
         trackingId,
         citizenName: formData.name.trim(),
@@ -588,111 +779,108 @@ const GrievanceForm = ({ onSuccessClose }) => {
         submittedAt: new Date().toISOString(),
       });
 
-      toast.success(lang === 'hi' ? 'आपकी शिकायत सफलतापूर्वक दर्ज कर ली गई है!' : 'Complaint submitted successfully!');
+      toast.success(
+        isHi ? 'आपकी शिकायत सफलतापूर्वक दर्ज कर ली गई है!' : 'Complaint submitted successfully!'
+      );
     } catch (error) {
       console.error('Complaint submit error:', error);
-      const errMsg =
+      const errorMessage =
         error?.response?.data?.message ||
         error?.message ||
-        (lang === 'hi' ? 'शिकायत दर्ज नहीं हो सकी। कृपया दोबारा कोशिश करें।' : 'Failed to submit complaint. Please try again.');
-      toast.error(errMsg);
+        (isHi
+          ? 'शिकायत दर्ज नहीं हो सकी। कृपया दोबारा कोशिश करें।'
+          : 'Failed to submit complaint. Please try again.');
+      toast.error(errorMessage);
     } finally {
       setIsSubmitting(false);
     }
   };
 
+  // Reset every field, photo preview, error message, and OTP state for a new complaint
   const handleResetForm = () => {
     cleanupRecaptcha();
     document.body.classList.remove('recaptcha-verified');
-    setFormData({
-      name: '',
-      phone: '',
-      ward: '',
-      category: '',
-      description: '',
-    });
+    setFormData(INITIAL_FORM_DATA);
     handleRemoveImage();
     setErrors({});
     setSuccessResult(null);
-    setIsPhoneVerified(false);
-    setIsDevOtp(false);
-    setOtpSent(false);
-    setOtpCode('');
+    resetOtpState();
     setConfirmationResult(null);
     setResendCooldown(0);
+  };
+
+  // Copy the submitted complaint's tracking ID and show temporary confirmation state
+  const handleCopyId = async () => {
+    if (!successResult) {
+      return;
+    }
+
+    try {
+      await copyTextToClipboard(successResult.trackingId);
+      setCopiedId(true);
+      toast.success(
+        t.receiptCopied || (isHi ? 'ट्रैकिंग आईडी कॉपी हो गई!' : 'Tracking ID copied!')
+      );
+      setTimeout(() => setCopiedId(false), COPY_FEEDBACK_DURATION_MS);
+    } catch {
+      toast.error(isHi ? 'कॉपी विफल रहा' : 'Failed to copy');
+    }
+  };
+
+  // Render the receipt DOM node to a PNG image and trigger a browser download
+  const handleDownloadReceipt = async () => {
+    if (!receiptRef.current || !successResult) {
+      return;
+    }
+
+    setIsDownloading(true);
+    const loadingToast = toast.loading(
+      t.receiptDownloading || (isHi ? 'पावती तैयार हो रही है...' : 'Generating receipt slip...')
+    );
+
+    try {
+      const canvas = await html2canvas(receiptRef.current, {
+        scale: RECEIPT_DOWNLOAD_SCALE,
+        useCORS: true,
+        backgroundColor: '#ffffff',
+        logging: false,
+      });
+      const link = document.createElement('a');
+      link.download = `Sahari_Panchayat_Receipt_${successResult.trackingId}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      toast.dismiss(loadingToast);
+      toast.success(
+        t.receiptDownloadSuccess || (isHi ? 'पावती डाउनलोड हो गई!' : 'Receipt downloaded successfully!')
+      );
+    } catch (err) {
+      console.error('Download receipt error:', err);
+      toast.dismiss(loadingToast);
+      toast.error(isHi ? 'पावती डाउनलोड विफल हुआ' : 'Failed to download receipt');
+    } finally {
+      setIsDownloading(false);
+    }
+  };
+
+  // Close the modal after submission when a close callback is provided, otherwise reset
+  const handleReceiptDoneClick = () => {
+    if (onSuccessClose) {
+      onSuccessClose();
+    } else {
+      handleResetForm();
+    }
   };
 
   // ================= SUCCESS VIEW (1-CLICK DIGITAL CIVIC RECEIPT) =================
   if (successResult) {
     const trackUrl = `${window.location.origin}?track=${encodeURIComponent(successResult.trackingId)}`;
 
-    const shareMessage = lang === 'hi'
-      ? `नमस्ते, मेरी शिकायत ग्राम पंचायत सहरी पोर्टल पर दर्ज हो गई है।\n\n📋 ट्रैकिंग आईडी: ${successResult.trackingId}\n🏛️ वार्ड: ${successResult.ward}\n🔍 स्थिति जांचें: ${trackUrl}`
-      : `Hello, my complaint is registered on Gram Panchayat Sahari Portal.\n\n📋 Tracking ID: ${successResult.trackingId}\n🏛️ Ward: ${successResult.ward}\n🔍 Track Status: ${trackUrl}`;
+    let shareMessage = `Hello, my complaint is registered on Gram Panchayat Sahari Portal.\n\n📋 Tracking ID: ${successResult.trackingId}\n🏛️ Ward: ${successResult.ward}\n🔍 Track Status: ${trackUrl}`;
+    if (isHi) {
+      shareMessage = `नमस्ते, मेरी शिकायत ग्राम पंचायत सहरी पोर्टल पर दर्ज हो गई है।\n\n📋 ट्रैकिंग आईडी: ${successResult.trackingId}\n🏛️ वार्ड: ${successResult.ward}\n🔍 स्थिति जांचें: ${trackUrl}`;
+    }
 
     const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(shareMessage)}`;
-
-    const formatReceiptDate = (isoString) => {
-      try {
-        const date = isoString ? new Date(isoString) : new Date();
-        return date.toLocaleString(lang === 'hi' ? 'hi-IN' : 'en-US', {
-          day: '2-digit',
-          month: 'short',
-          year: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit',
-          hour12: true,
-        });
-      } catch {
-        return new Date().toLocaleDateString();
-      }
-    };
-
-    const handleCopyId = async () => {
-      try {
-        if (navigator?.clipboard?.writeText) {
-          await navigator.clipboard.writeText(successResult.trackingId);
-        } else {
-          const textarea = document.createElement('textarea');
-          textarea.value = successResult.trackingId;
-          document.body.appendChild(textarea);
-          textarea.select();
-          document.execCommand('copy');
-          document.body.removeChild(textarea);
-        }
-        setCopiedId(true);
-        toast.success(t.receiptCopied || (lang === 'hi' ? 'ट्रैकिंग आईडी कॉपी हो गई!' : 'Tracking ID copied!'));
-        setTimeout(() => setCopiedId(false), 2500);
-      } catch (err) {
-        toast.error(lang === 'hi' ? 'कॉपी विफल रहा' : 'Failed to copy');
-      }
-    };
-
-    const handleDownloadReceipt = async () => {
-      if (!receiptRef.current) return;
-      setIsDownloading(true);
-      const loadingToast = toast.loading(t.receiptDownloading || (lang === 'hi' ? 'पावती तैयार हो रही है...' : 'Generating receipt slip...'));
-      try {
-        const canvas = await html2canvas(receiptRef.current, {
-          scale: 2,
-          useCORS: true,
-          backgroundColor: '#ffffff',
-          logging: false,
-        });
-        const link = document.createElement('a');
-        link.download = `Sahari_Panchayat_Receipt_${successResult.trackingId}.png`;
-        link.href = canvas.toDataURL('image/png');
-        link.click();
-        toast.dismiss(loadingToast);
-        toast.success(t.receiptDownloadSuccess || (lang === 'hi' ? 'पावती डाउनलोड हो गई!' : 'Receipt downloaded successfully!'));
-      } catch (err) {
-        console.error('Download receipt error:', err);
-        toast.dismiss(loadingToast);
-        toast.error(lang === 'hi' ? 'पावती डाउनलोड विफल हुआ' : 'Failed to download receipt');
-      } finally {
-        setIsDownloading(false);
-      }
-    };
 
     return (
       <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3.5 sm:p-6 space-y-4 animate-fadeIn">
@@ -794,7 +982,7 @@ const GrievanceForm = ({ onSuccessClose }) => {
                 {t.receiptDate || (lang === 'hi' ? 'पंजीकरण समय' : 'Date & Time')}
               </span>
               <span className="text-xs sm:text-sm font-semibold text-slate-800 block truncate mt-0.5">
-                {formatReceiptDate(successResult.submittedAt)}
+                {formatReceiptDate(successResult.submittedAt, lang)}
               </span>
             </div>
           </div>
@@ -856,13 +1044,7 @@ const GrievanceForm = ({ onSuccessClose }) => {
           <div className="flex items-center justify-center gap-3 pt-1">
             <button
               type="button"
-              onClick={() => {
-                if (onSuccessClose) {
-                  onSuccessClose();
-                } else {
-                  handleResetForm();
-                }
-              }}
+              onClick={handleReceiptDoneClick}
               className="min-h-[44px] px-4 py-2 text-xs font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
             >
               {t.receiptDone || (lang === 'hi' ? 'समाप्त / बंद करें' : 'Done / Close')}
@@ -882,7 +1064,7 @@ const GrievanceForm = ({ onSuccessClose }) => {
   }
 
   // ================= FORM VIEW =================
-  const isPhoneComplete = /^[6-9]\d{9}$/.test(formData.phone.trim());
+  const isPhoneComplete = PHONE_REGEX.test(formData.phone.trim());
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0 overflow-hidden" noValidate>
@@ -905,11 +1087,9 @@ const GrievanceForm = ({ onSuccessClose }) => {
             onChange={(e) => handleChange('name', e.target.value)}
             onBlur={handleInputBlur}
             placeholder={t.labelNameHint}
-            className={`w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border ${
+            className={`w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border ${getFieldStateClasses(
               errors.name
-                ? 'border-red-400 bg-red-50/30 focus:border-red-500 focus:ring-2 focus:ring-red-500/20'
-                : 'border-slate-300 bg-slate-50/50 hover:bg-white focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20'
-            } text-slate-900 placeholder-slate-400 focus:outline-none transition-all text-sm`}
+            )} text-slate-900 placeholder-slate-400 focus:outline-none transition-all text-sm`}
           />
           {errors.name && (
             <p className="mt-1 text-xs text-red-600 flex items-center gap-1">
@@ -950,16 +1130,7 @@ const GrievanceForm = ({ onSuccessClose }) => {
               disabled={isPhoneVerified}
               required
               value={formData.phone}
-              onChange={(e) => {
-                const val = e.target.value.replace(/\D/g, '');
-                handleChange('phone', val);
-                if (isPhoneVerified || otpSent) {
-                  setIsPhoneVerified(false);
-                  setIsDevOtp(false);
-                  setOtpSent(false);
-                  setOtpCode('');
-                }
-              }}
+              onChange={handlePhoneInputChange}
               onBlur={handleInputBlur}
               placeholder={t.labelPhoneHint}
               className={`w-full min-h-[46px] pl-12 ${
@@ -976,12 +1147,7 @@ const GrievanceForm = ({ onSuccessClose }) => {
               {isPhoneVerified ? (
                 <button
                   type="button"
-                  onClick={() => {
-                    setIsPhoneVerified(false);
-                    setIsDevOtp(false);
-                    setOtpSent(false);
-                    setOtpCode('');
-                  }}
+                  onClick={resetOtpState}
                   className="px-2.5 py-1 text-xs font-semibold text-slate-600 hover:text-blue-900 rounded-md hover:bg-slate-100 transition-colors flex items-center gap-1 cursor-pointer"
                   title={lang === 'hi' ? 'नंबर बदलें' : 'Change Phone'}
                 >
@@ -1033,7 +1199,7 @@ const GrievanceForm = ({ onSuccessClose }) => {
                   ref={otpInputRef}
                   type="text"
                   inputMode="numeric"
-                  maxLength={6}
+                  maxLength={OTP_LENGTH}
                   value={otpCode}
                   onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
                   onBlur={handleInputBlur}
@@ -1042,7 +1208,7 @@ const GrievanceForm = ({ onSuccessClose }) => {
                 />
                 <button
                   type="button"
-                  disabled={otpCode.length !== 6 || isVerifyingOtp}
+                  disabled={otpCode.length !== OTP_LENGTH || isVerifyingOtp}
                   onClick={handleVerifyOtp}
                   className="w-full sm:w-auto shrink-0 min-h-[42px] px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-400 text-white font-semibold text-xs sm:text-sm rounded-lg transition-all flex items-center justify-center gap-1.5 shadow-2xs active:scale-95 whitespace-nowrap cursor-pointer disabled:cursor-not-allowed"
                 >
@@ -1319,11 +1485,9 @@ const GrievanceForm = ({ onSuccessClose }) => {
             onChange={(e) => handleChange('description', e.target.value)}
             onBlur={handleInputBlur}
             placeholder={t.labelDescriptionHint}
-            className={`w-full p-3.5 rounded-xl border resize-none ${
+            className={`w-full p-3.5 rounded-xl border resize-none ${getFieldStateClasses(
               errors.description
-                ? 'border-red-400 bg-red-50/30 focus:border-red-500 focus:ring-2 focus:ring-red-500/20'
-                : 'border-slate-300 bg-slate-50/50 hover:bg-white focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20'
-            } text-slate-900 placeholder-slate-400 focus:outline-none transition-all text-sm`}
+            )} text-slate-900 placeholder-slate-400 focus:outline-none transition-all text-sm`}
           />
           <div className="flex items-center justify-between mt-1">
             {errors.description ? (
