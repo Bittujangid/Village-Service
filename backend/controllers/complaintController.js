@@ -1,91 +1,163 @@
 const Complaint = require('../models/Complaint');
 const generateTrackingId = require('../utils/generateTrackingId');
 
-/**
- * @desc    Submit a new complaint
- * @route   POST /api/complaints
- * @access  Public
- */
-const createComplaint = async (req, res, next) => {
-  try {
-    const { citizenName, phone, wardNumber, category, description, email } = req.body;
+// Validation rules and shared constants
+const INDIAN_PHONE_REGEX = /^[6-9]\d{9}$/;
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MIN_WARD_NUMBER = 1;
+const MAX_WARD_NUMBER = 20;
+const MIN_DESCRIPTION_LENGTH = 10;
+const TOTAL_WARDS = 7;
+const DEFAULT_ADMIN_REMARKS = 'शिकायत दर्ज कर ली गई है।';
+const RESOLVED_STATUS_VALUES = ['Resolved', 'resolved', 'समाधान पूर्ण', 'निस्तारित', 'समाधान'];
 
-    // Validate required fields
-    if (!citizenName || !phone || !wardNumber || !category || !description) {
-      return res.status(400).json({
-        success: false,
-        message: 'सभी आवश्यक विवरण भरें (All required fields must be provided: citizenName, phone, wardNumber, category, description)'
-      });
-    }
+// Validate and clean the form fields sent when creating a new complaint
+const validateComplaintInput = (body) => {
+  const { citizenName, phone, wardNumber, category, description, email } = body;
 
-    // Validate 10-digit Indian phone
-    const cleanPhone = phone.toString().trim();
-    if (!/^[6-9]\d{9}$/.test(cleanPhone)) {
-      return res.status(400).json({
-        success: false,
-        message: 'कृपया एक मान्य 10-अंकीय भारतीय मोबाइल नंबर दर्ज करें (Please provide a valid 10-digit Indian phone number)'
-      });
-    }
+  // Step 1: Make sure all required fields are present
+  if (!citizenName || !phone || !wardNumber || !category || !description) {
+    return {
+      errorMessage:
+        'सभी आवश्यक विवरण भरें (All required fields must be provided: citizenName, phone, wardNumber, category, description)'
+    };
+  }
 
-    // Validate ward number
-    const parsedWard = parseInt(wardNumber, 10);
-    if (isNaN(parsedWard) || parsedWard < 1 || parsedWard > 20) {
-      return res.status(400).json({
-        success: false,
-        message: 'वार्ड नंबर 1 से 20 के बीच होना चाहिए (Ward number must be between 1 and 20)'
-      });
-    }
+  // Step 2: Check for a valid 10-digit Indian mobile number (starts with 6-9)
+  const cleanPhone = phone.toString().trim();
+  if (!INDIAN_PHONE_REGEX.test(cleanPhone)) {
+    return {
+      errorMessage:
+        'कृपया एक मान्य 10-अंकीय भारतीय मोबाइल नंबर दर्ज करें (Please provide a valid 10-digit Indian phone number)'
+    };
+  }
 
-    // Validate description length
-    if (description.trim().length < 10) {
-      return res.status(400).json({
-        success: false,
-        message: 'शिकायत का विवरण कम से कम 10 अक्षरों का होना चाहिए (Description must be at least 10 characters long)'
-      });
-    }
+  // Step 3: Check that the ward number is a valid number between 1 and 20
+  const parsedWard = parseInt(wardNumber, 10);
+  if (isNaN(parsedWard) || parsedWard < MIN_WARD_NUMBER || parsedWard > MAX_WARD_NUMBER) {
+    return {
+      errorMessage: 'वार्ड नंबर 1 से 20 के बीच होना चाहिए (Ward number must be between 1 and 20)'
+    };
+  }
 
-    // Validate optional email (only when provided)
-    const cleanEmail = email ? email.toString().trim().toLowerCase() : '';
-    if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      return res.status(400).json({
-        success: false,
-        message: 'कृपया एक मान्य ईमेल पता दर्ज करें (Please provide a valid email address)'
-      });
-    }
+  // Step 4: Check that the complaint description is long enough
+  const cleanDescription = description.trim();
+  if (cleanDescription.length < MIN_DESCRIPTION_LENGTH) {
+    return {
+      errorMessage:
+        'शिकायत का विवरण कम से कम 10 अक्षरों का होना चाहिए (Description must be at least 10 characters long)'
+    };
+  }
 
-    // Extract image URL if file uploaded via Multer Cloudinary
-    let imageUrl = '';
-    if (req.file) {
-      imageUrl = req.file.path || req.file.secure_url || req.file.url || '';
-    }
+  // Step 5: Clean and validate email only if the citizen provided one (email is optional)
+  let cleanEmail = '';
+  if (email) {
+    cleanEmail = email.toString().trim().toLowerCase();
+  }
 
-    // Generate unique tracking ID
-    let trackingId = '';
-    let isUnique = false;
-    while (!isUnique) {
-      trackingId = generateTrackingId();
-      const existing = await Complaint.findOne({ trackingId });
-      if (!existing) {
-        isUnique = true;
-      }
-    }
+  if (cleanEmail && !EMAIL_REGEX.test(cleanEmail)) {
+    return {
+      errorMessage: 'कृपया एक मान्य ईमेल पता दर्ज करें (Please provide a valid email address)'
+    };
+  }
 
-    // Create complaint
-    const complaint = new Complaint({
-      trackingId,
+  return {
+    errorMessage: null,
+    data: {
       citizenName: citizenName.trim(),
       phone: cleanPhone,
       wardNumber: parsedWard,
       category: category.trim(),
-      description: description.trim(),
+      description: cleanDescription,
+      email: cleanEmail
+    }
+  };
+};
+
+// Get the uploaded image URL returned by Multer/Cloudinary (if a photo was attached)
+const extractUploadedImageUrl = (uploadedFile) => {
+  if (!uploadedFile) {
+    return '';
+  }
+
+  if (uploadedFile.path) {
+    return uploadedFile.path;
+  }
+
+  if (uploadedFile.secure_url) {
+    return uploadedFile.secure_url;
+  }
+
+  if (uploadedFile.url) {
+    return uploadedFile.url;
+  }
+
+  return '';
+};
+
+// Keep generating tracking IDs until we find one not already used in MongoDB
+const generateUniqueTrackingId = async () => {
+  let trackingId = '';
+  let isUnique = false;
+
+  while (!isUnique) {
+    trackingId = generateTrackingId();
+    const existingComplaint = await Complaint.findOne({ trackingId });
+
+    if (!existingComplaint) {
+      isUnique = true;
+    }
+  }
+
+  return trackingId;
+};
+
+// Escape special regex characters so user input is matched as plain text
+const escapeRegexCharacters = (text) => {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+};
+
+/**
+ * Create and save a new citizen complaint with an optional uploaded photo.
+ * Route:  POST /api/complaints
+ * Access: Public
+ */
+const createComplaint = async (req, res, next) => {
+  try {
+    // 1. Validate and clean incoming request fields
+    const validationResult = validateComplaintInput(req.body);
+    if (validationResult.errorMessage) {
+      return res.status(400).json({
+        success: false,
+        message: validationResult.errorMessage
+      });
+    }
+
+    const complaintInput = validationResult.data;
+
+    // 2. Read the Cloudinary image URL if the user uploaded a photo
+    const imageUrl = extractUploadedImageUrl(req.file);
+
+    // 3. Create a tracking ID that does not already exist in MongoDB
+    const trackingId = await generateUniqueTrackingId();
+
+    // 4. Build and save the new complaint document in MongoDB
+    const newComplaint = new Complaint({
+      trackingId,
+      citizenName: complaintInput.citizenName,
+      phone: complaintInput.phone,
+      wardNumber: complaintInput.wardNumber,
+      category: complaintInput.category,
+      description: complaintInput.description,
       imageUrl,
-      email: cleanEmail,
+      email: complaintInput.email,
       status: 'Pending',
-      adminRemarks: 'शिकायत दर्ज कर ली गई है।'
+      adminRemarks: DEFAULT_ADMIN_REMARKS
     });
 
-    const savedComplaint = await complaint.save();
+    const savedComplaint = await newComplaint.save();
 
+    // 5. Return the saved complaint and tracking ID to the client
     return res.status(201).json({
       success: true,
       message: 'शिकायत सफलतापूर्वक दर्ज कर ली गई है। (Complaint registered successfully)',
@@ -98,27 +170,32 @@ const createComplaint = async (req, res, next) => {
 };
 
 /**
- * @desc    Track complaint status by tracking ID or citizen phone number
- * @route   GET /api/complaints/track/:identifier
- * @access  Public
+ * Look up complaint status by either a 10-digit phone number or a tracking ID.
+ * Route:  GET /api/complaints/track/:identifier
+ * Access: Public
  */
 const trackComplaint = async (req, res, next) => {
   try {
-    const raw = decodeURIComponent(req.params.identifier || '');
-    const cleaned = raw.replace(/#/g, '').replace(/\s+/g, '').trim();
+    // 1. Decode URL parameter and remove "#" symbols and spaces
+    let rawIdentifier = '';
+    if (req.params.identifier) {
+      rawIdentifier = req.params.identifier;
+    }
 
-    if (!cleaned) {
+    const decodedIdentifier = decodeURIComponent(rawIdentifier);
+    const cleanedIdentifier = decodedIdentifier.replace(/#/g, '').replace(/\s+/g, '').trim();
+
+    if (!cleanedIdentifier) {
       return res.status(400).json({
         success: false,
         message: 'कृपया ट्रैकिंग आईडी या मोबाइल नंबर प्रदान करें (Tracking ID or Phone is required)'
       });
     }
 
-    const isPhoneSearch = /^[6-9]\d{9}$/.test(cleaned);
-
-    // If searching by 10-digit mobile number, return all associated complaints
+    // 2. If the user entered a 10-digit mobile number, return all matching complaints (newest first)
+    const isPhoneSearch = INDIAN_PHONE_REGEX.test(cleanedIdentifier);
     if (isPhoneSearch) {
-      const complaints = await Complaint.find({ phone: cleaned }).sort({ createdAt: -1 });
+      const complaints = await Complaint.find({ phone: cleanedIdentifier }).sort({ createdAt: -1 });
 
       if (!complaints || complaints.length === 0) {
         return res.status(404).json({
@@ -136,14 +213,14 @@ const trackComplaint = async (req, res, next) => {
       });
     }
 
-    // Escape regex characters in trackingId for safety
-    const escapedCleaned = cleaned.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    // 3. Otherwise, search by tracking ID (case-insensitive, optional leading "#") or phone
+    const escapedIdentifier = escapeRegexCharacters(cleanedIdentifier);
+    const trackingIdPattern = new RegExp(`^#?${escapedIdentifier}$`, 'i');
 
-    // Search by trackingId (case-insensitive with optional leading #) or phone
     const complaint = await Complaint.findOne({
       $or: [
-        { trackingId: new RegExp(`^#?${escapedCleaned}$`, 'i') },
-        { phone: cleaned }
+        { trackingId: trackingIdPattern },
+        { phone: cleanedIdentifier }
       ]
     });
 
@@ -167,25 +244,29 @@ const trackComplaint = async (req, res, next) => {
 };
 
 /**
- * @desc    Get public statistics (resolved complaint count, total wards, total complaints)
- * @route   GET /api/complaints/public-stats
- * @access  Public
+ * Return public summary statistics (resolved complaints, total wards, total complaints).
+ * Route:  GET /api/complaints/public-stats
+ * Access: Public
  */
 const getPublicStats = async (req, res, next) => {
   try {
+    // 1. Count complaints marked as resolved (English and Hindi status labels)
     const resolvedCount = await Complaint.countDocuments({
-      status: { $in: ['Resolved', 'resolved', 'समाधान पूर्ण', 'निस्तारित', 'समाधान'] }
+      status: { $in: RESOLVED_STATUS_VALUES }
     });
+
+    // 2. Count all complaints stored in MongoDB
     const totalComplaints = await Complaint.countDocuments({});
 
+    // 3. Send stats in the response format expected by the frontend
     return res.status(200).json({
       success: true,
       resolvedCount,
-      totalWards: 7,
+      totalWards: TOTAL_WARDS,
       totalComplaints,
       data: {
         resolvedCount,
-        totalWards: 7,
+        totalWards: TOTAL_WARDS,
         totalComplaints
       }
     });
