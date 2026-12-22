@@ -5,9 +5,9 @@ import { X, FileText } from 'lucide-react';
 /**
  * Responsive Modal Component
  *
- * Uses a dynamic-viewport scrollable overlay (h-dvh w-screen overflow-y-auto) rendered via
- * createPortal in document.body so mobile browser toolbar/camera resizes (e.g. Android Chrome
- * Back from camera/file picker) never clip the modal or expose the homepage underneath.
+ * Uses a locked dynamic-viewport backdrop (h-dvh w-screen overflow-hidden) and a
+ * max-h-[90dvh] flex-col card with a single scrollable body (min-h-0 flex-1 overflow-y-auto)
+ * so both desktop mouse-wheel and mobile touch scrolling always work inside the modal.
  */
 const Modal = ({
   isOpen,
@@ -49,7 +49,7 @@ const Modal = ({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 h-dvh w-screen overflow-y-auto overscroll-contain bg-black/60 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex h-dvh w-screen items-center justify-center overflow-hidden bg-black/60 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       onClick={(e) => {
@@ -57,48 +57,41 @@ const Modal = ({
       }}
     >
       <div
-        className="flex min-h-full items-center justify-center p-4"
-        onClick={(e) => {
-          if (e.target === e.currentTarget) onClose();
-        }}
+        className={`relative flex max-h-[90dvh] w-full ${maxWidth} flex-col overflow-hidden rounded-2xl bg-white shadow-2xl`}
+        onClick={(e) => e.stopPropagation()}
       >
-        <div
-          className={`w-full my-6 sm:my-8 ${maxWidth} bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden`}
-          onClick={(e) => e.stopPropagation()}
-        >
-          {/* Sticky Civic Header */}
-          <div className="shrink-0 px-4 sm:px-6 py-3.5 border-b border-slate-100 bg-white">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center border border-blue-100 shrink-0">
-                  {icon || <FileText className="w-4 h-4" />}
-                </div>
-                <div className="min-w-0">
-                  <h3 className="text-base font-bold text-slate-900 tracking-tight truncate">
-                    {title}
-                  </h3>
-                  {subtitle && (
-                    <p className="text-[11px] text-slate-500 truncate mt-0.5">
-                      {subtitle}
-                    </p>
-                  )}
-                </div>
+        {/* Pinned Civic Header */}
+        <div className="shrink-0 px-4 sm:px-6 py-3.5 border-b border-slate-100 bg-white">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center border border-blue-100 shrink-0">
+                {icon || <FileText className="w-4 h-4" />}
               </div>
-              <button
-                type="button"
-                onClick={onClose}
-                className="w-11 h-11 flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition active:scale-95 shrink-0 cursor-pointer"
-                aria-label="बंद करें (Close modal)"
-              >
-                <X className="w-5 h-5" />
-              </button>
+              <div className="min-w-0">
+                <h3 className="text-base font-bold text-slate-900 tracking-tight truncate">
+                  {title}
+                </h3>
+                {subtitle && (
+                  <p className="text-[11px] text-slate-500 truncate mt-0.5">
+                    {subtitle}
+                  </p>
+                )}
+              </div>
             </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="w-11 h-11 flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition active:scale-95 shrink-0 cursor-pointer"
+              aria-label="बंद करें (Close modal)"
+            >
+              <X className="w-5 h-5" />
+            </button>
           </div>
+        </div>
 
-          {/* Content area: natural height so the outer overlay scrolls cleanly without clipping */}
-          <div className="flex flex-col">
-            {children}
-          </div>
+        {/* Scrollable Modal Body */}
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain touch-pan-y">
+          {children}
         </div>
       </div>
     </div>,

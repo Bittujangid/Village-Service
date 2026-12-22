@@ -883,7 +883,7 @@ const GrievanceForm = ({ onSuccessClose }) => {
     const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(shareMessage)}`;
 
     return (
-      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-3.5 sm:p-6 space-y-4 animate-fadeIn">
+      <div className="p-3.5 sm:p-6 space-y-4 animate-fadeIn">
         {/* Printable Official Civic Receipt Slip */}
         <div
           ref={receiptRef}
@@ -1067,12 +1067,12 @@ const GrievanceForm = ({ onSuccessClose }) => {
   const isPhoneComplete = PHONE_REGEX.test(formData.phone.trim());
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0 overflow-hidden" noValidate>
+    <form onSubmit={handleSubmit} className="flex flex-col" noValidate>
       {/* Invisible reCAPTCHA container for Firebase Phone Auth */}
       <div id="recaptcha-container"></div>
 
-      {/* ── Scrollable Form Body ── */}
-      <div className="flex-1 overflow-y-auto overscroll-contain px-4 sm:px-6 py-4 space-y-5">
+      {/* ── Form Fields Body (scrolls inside Modal's scrollable body) ── */}
+      <div className="px-4 sm:px-6 py-4 space-y-5">
 
         {/* 1. Full Name */}
         <div>
