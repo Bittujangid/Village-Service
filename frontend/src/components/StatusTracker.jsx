@@ -149,7 +149,7 @@ const StatusTracker = ({ initialQuery = '' }) => {
   };
 
   return (
-    <div className="flex-1 overflow-y-auto overscroll-contain px-4 sm:px-6 py-4 space-y-4 sm:space-y-5">
+    <div className="px-4 sm:px-6 py-4 space-y-4 sm:space-y-5">
       {/* 1. Segmented Pill Switcher */}
       <div className="p-1 bg-slate-100 rounded-xl flex items-center gap-1">
         <button
