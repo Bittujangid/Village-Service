@@ -19,18 +19,24 @@ const app = express();
 connectDB();
 
 // CORS Configuration
+const normalizeOrigin = (url) => url.trim().replace(/\/+$/, '');
+
 const allowedOrigins = [
-  process.env.FRONTEND_URL,
+  'https://sahari.com.cv',
+  'https://www.sahari.com.cv',
+  'https://sahari-community.vercel.app',
   'http://localhost:5173',
   'http://localhost:3000',
-  'http://127.0.0.1:5173'
-].filter(Boolean);
+  'http://127.0.0.1:5173',
+  process.env.FRONTEND_URL
+]
+  .filter(Boolean)
+  .map(normalizeOrigin);
 
 const corsOptions = {
   origin: function (origin, callback) {
-    // Allow requests with no origin (e.g. mobile apps, curl, Postman)
-    if (!origin) return callback(null, true);
-    if (allowedOrigins.indexOf(origin) !== -1 || allowedOrigins.includes('*')) {
+    // Allow requests with no origin (e.g. mobile apps, curl, Postman, health checks)
+    if (!origin || allowedOrigins.includes(origin) || allowedOrigins.includes('*')) {
       return callback(null, true);
     }
     // In development, allow localhost origins
