@@ -143,7 +143,7 @@ export const translations = {
     fireHelpline: 'दमकल: 101',
     womenHelpline: 'महिला हेल्पलाइन: 1090',
     sarpanchRole: 'सरपंच (ग्राम प्रधान)',
-    sarpanchName: 'श्री लखन',
+    sarpanchName: 'श्री लखन गुर्जर',
     sarpanchDept: 'ग्राम पंचायत सहरी',
     sarpanchBadge: 'प्रथम नागरिक / ग्राम प्रधान',
 
@@ -352,7 +352,7 @@ export const translations = {
     fireHelpline: 'Fire: 101',
     womenHelpline: 'Women Helpline: 1090',
     sarpanchRole: 'Sarpanch (Gram Pradhan)',
-    sarpanchName: 'Shri Lakhan',
+    sarpanchName: 'Shree Lakhan Gurjar',
     sarpanchDept: 'Gram Panchayat Sahari',
     sarpanchBadge: 'First Citizen / Gram Pradhan',
 

@@ -17,8 +17,8 @@ const PANCHAYAT_REPRESENTATIVES = [
     id: 'sarpanch',
     roleHi: 'सरपंच (ग्राम प्रधान)',
     roleEn: 'Sarpanch (Gram Pradhan)',
-    name: 'श्री लखन',
-    nameEn: 'Shri Lakhan',
+    name: 'श्री लखन गुर्जर',
+    nameEn: 'Shree Lakhan Gurjar',
     deptHi: 'ग्राम पंचायत सहरी',
     deptEn: 'Gram Panchayat Sahari',
     badgeHi: 'प्रथम नागरिक / ग्राम प्रधान',
@@ -148,7 +148,7 @@ const VillageDirectory = () => {
               const customSarpanch = {
                 ...PANCHAYAT_REPRESENTATIVES[0],
                 name: sarpanch.name,
-                nameEn: sarpanch.nameEn || 'Shri Lakhan'
+                nameEn: sarpanch.nameEn || 'Shree Lakhan Gurjar'
               };
               setRepresentatives([customSarpanch, ...PANCHAYAT_REPRESENTATIVES.slice(1)]);
             } else {
@@ -206,7 +206,7 @@ const VillageDirectory = () => {
               <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px]">
                 <span className="inline-flex items-center gap-1.5 bg-slate-100 text-slate-700 px-2.5 py-1 rounded-md border border-slate-200 font-medium">
                   <ShieldCheck className="w-3.5 h-3.5 text-blue-900" />
-                  <span>{lang === 'hi' ? 'सरपंच: श्री लखन' : 'Sarpanch: Shri Lakhan'}</span>
+                  <span>{lang === 'hi' ? 'सरपंच: श्री लखन गुर्जर' : 'Sarpanch: Shree Lakhan Gurjar'}</span>
                 </span>
                 <span className="inline-flex items-center gap-1.5 bg-slate-100 text-slate-700 px-2.5 py-1 rounded-md border border-slate-200 font-medium">
                   <CheckCircle2 className="w-3.5 h-3.5 text-blue-900" />

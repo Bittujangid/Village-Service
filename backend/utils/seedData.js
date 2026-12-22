@@ -4,7 +4,7 @@
 
 const sampleDirectory = [
   {
-    name: 'श्री लखन',
+    name: 'श्री लखन गुर्जर',
     role: 'सरपंच (Gram Pradhan)',
     phone: '0000000000',
     department: 'ग्राम पंचायत सहरी',
