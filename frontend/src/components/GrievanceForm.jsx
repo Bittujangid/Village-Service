@@ -36,6 +36,11 @@ const MIN_DESCRIPTION_LENGTH = 10;
 const MAX_IMAGE_SIZE_MB = 10;
 const MAX_IMAGE_SIZE_BYTES = MAX_IMAGE_SIZE_MB * 1024 * 1024;
 const ALLOWED_IMAGE_MIME_PREFIX = 'image/';
+const COMPRESSED_IMAGE_MAX_WIDTH = 1200;
+const COMPRESSED_IMAGE_MAX_HEIGHT = 1200;
+const COMPRESSED_IMAGE_QUALITY = 0.7;
+const COMPRESSED_IMAGE_FALLBACK_QUALITY = 0.55;
+const COMPRESSED_IMAGE_TARGET_MAX_BYTES = 500 * 1024; // ~500 KB target ceiling
 const DESKTOP_BREAKPOINT_PX = 640;
 const OTP_AUTOFOCUS_DELAY_MS = 150;
 const COPY_FEEDBACK_DURATION_MS = 2500;
@@ -166,6 +171,132 @@ const getVerifyOtpErrorMessage = (error, isHi) => {
   return 'Invalid OTP code. Please enter the correct code.';
 };
 
+// Replace the original file extension with .jpg for compressed JPEG output
+const replaceExtensionWithJpg = (filename) => {
+  if (!filename) {
+    return `photo-${Date.now()}.jpg`;
+  }
+
+  const lastDotIndex = filename.lastIndexOf('.');
+  if (lastDotIndex === -1) {
+    return `${filename}.jpg`;
+  }
+
+  return `${filename.slice(0, lastDotIndex)}.jpg`;
+};
+
+// Resize dimensions while preserving aspect ratio; never upscale smaller images
+const calculateResizedDimensions = (width, height, maxWidth, maxHeight) => {
+  if (width <= maxWidth && height <= maxHeight) {
+    return { width, height };
+  }
+
+  const widthRatio = maxWidth / width;
+  const heightRatio = maxHeight / height;
+  const scale = Math.min(widthRatio, heightRatio);
+
+  return {
+    width: Math.max(1, Math.round(width * scale)),
+    height: Math.max(1, Math.round(height * scale)),
+  };
+};
+
+// Load an object URL into an Image element so it can be drawn onto a canvas
+const loadImageElement = (objectUrl) => {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('Failed to load image for compression'));
+    img.src = objectUrl;
+  });
+};
+
+// Export a canvas element to a JPEG Blob at the requested quality
+const canvasToJpegBlob = (canvas, quality) => {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(
+      (blob) => {
+        if (blob) {
+          resolve(blob);
+        } else {
+          reject(new Error('Canvas JPEG export failed'));
+        }
+      },
+      'image/jpeg',
+      quality
+    );
+  });
+};
+
+// Compress a phone photo client-side using HTML5 <canvas> and export as JPEG.
+// Falls back to the original file if compression produces a larger file.
+const compressImage = async (
+  file,
+  {
+    maxWidth = COMPRESSED_IMAGE_MAX_WIDTH,
+    maxHeight = COMPRESSED_IMAGE_MAX_HEIGHT,
+    quality = COMPRESSED_IMAGE_QUALITY,
+  } = {}
+) => {
+  const objectUrl = URL.createObjectURL(file);
+
+  try {
+    const img = await loadImageElement(objectUrl);
+    const sourceWidth = img.naturalWidth || img.width;
+    const sourceHeight = img.naturalHeight || img.height;
+    const { width, height } = calculateResizedDimensions(
+      sourceWidth,
+      sourceHeight,
+      maxWidth,
+      maxHeight
+    );
+
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      return file;
+    }
+
+    // Fill a white backdrop so transparent PNGs do not turn black as JPEG
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, width, height);
+    ctx.drawImage(img, 0, 0, width, height);
+
+    let bestBlob = await canvasToJpegBlob(canvas, quality);
+
+    // Try one more pass at lower quality if the photo is still over ~500 KB
+    if (
+      bestBlob.size > COMPRESSED_IMAGE_TARGET_MAX_BYTES &&
+      quality > COMPRESSED_IMAGE_FALLBACK_QUALITY
+    ) {
+      const secondPassBlob = await canvasToJpegBlob(
+        canvas,
+        COMPRESSED_IMAGE_FALLBACK_QUALITY
+      );
+      if (secondPassBlob.size < bestBlob.size) {
+        bestBlob = secondPassBlob;
+      }
+    }
+
+    // Keep the original file if the compressed output is not smaller
+    if (bestBlob.size >= file.size) {
+      return file;
+    }
+
+    const compressedName = replaceExtensionWithJpg(file.name);
+    return new File([bestBlob], compressedName, {
+      type: 'image/jpeg',
+      lastModified: Date.now(),
+    });
+  } finally {
+    // Always free the temporary object URL after load or error
+    URL.revokeObjectURL(objectUrl);
+  }
+};
+
 // Convert an image File into a base64 data URL string for the AI Vision endpoint
 const readFileAsDataUrl = (file) => {
   return new Promise((resolve, reject) => {
@@ -271,6 +402,7 @@ const GrievanceForm = ({ onSuccessClose }) => {
   const [formData, setFormData] = useState(INITIAL_FORM_DATA);
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState(null);
+  const [isCompressingImage, setIsCompressingImage] = useState(false);
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGeneratingAi, setIsGeneratingAi] = useState(false);
@@ -602,8 +734,8 @@ const GrievanceForm = ({ onSuccessClose }) => {
     return null;
   };
 
-  // Handle photo selection; return early if the user cancels the camera or file picker
-  const handleImageChange = (e) => {
+  // Handle photo selection and compress large camera photos; return early on cancel
+  const handleImageChange = async (e) => {
     const file = e.target.files?.[0];
     if (!file) {
       return;
@@ -615,11 +747,34 @@ const GrievanceForm = ({ onSuccessClose }) => {
       return;
     }
 
-    setImageFile(file);
-    setImagePreview(URL.createObjectURL(file));
+    setIsCompressingImage(true);
+    try {
+      // Compress the photo with HTML5 canvas for faster 4G/5G uploads
+      let finalFile = file;
+      try {
+        finalFile = await compressImage(file, {
+          maxWidth: COMPRESSED_IMAGE_MAX_WIDTH,
+          maxHeight: COMPRESSED_IMAGE_MAX_HEIGHT,
+          quality: COMPRESSED_IMAGE_QUALITY,
+        });
+      } catch (compressionErr) {
+        console.warn('Image compression fallback to original file:', compressionErr?.message);
+        finalFile = file;
+      }
 
-    if (errors.photo) {
-      setErrors((prev) => ({ ...prev, photo: '' }));
+      setImageFile(finalFile);
+      setImagePreview((prevPreview) => {
+        if (prevPreview) {
+          URL.revokeObjectURL(prevPreview);
+        }
+        return URL.createObjectURL(finalFile);
+      });
+
+      if (errors.photo) {
+        setErrors((prev) => ({ ...prev, photo: '' }));
+      }
+    } finally {
+      setIsCompressingImage(false);
     }
   };
 
@@ -737,6 +892,11 @@ const GrievanceForm = ({ onSuccessClose }) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    // Wait until client-side image compression finishes before submitting
+    if (isCompressingImage) {
+      return;
+    }
+
     // Step 1: Ensure a photo is attached before running full validation
     if (!imageFile) {
       toast.error('कृपया समस्या की फोटो अपलोड करें (Photo is required)');
@@ -802,6 +962,7 @@ const GrievanceForm = ({ onSuccessClose }) => {
     document.body.classList.remove('recaptcha-verified');
     setFormData(INITIAL_FORM_DATA);
     handleRemoveImage();
+    setIsCompressingImage(false);
     setErrors({});
     setSuccessResult(null);
     resetOtpState();
@@ -1418,21 +1579,32 @@ const GrievanceForm = ({ onSuccessClose }) => {
                 errors.photo
                   ? 'border-red-400 bg-red-50/20'
                   : 'border-slate-300 bg-slate-50/50 hover:bg-blue-50/30 hover:border-blue-500'
-              } rounded-xl p-5 cursor-pointer transition-all group`}
+              } rounded-xl p-5 transition-all group ${
+                isCompressingImage ? 'cursor-wait opacity-80' : 'cursor-pointer'
+              }`}
             >
               <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 border border-blue-100 flex items-center justify-center group-hover:scale-105 transition-transform mb-2">
-                <Camera className="w-5 h-5" />
+                {isCompressingImage ? (
+                  <RefreshCw className="w-5 h-5 animate-spin" />
+                ) : (
+                  <Camera className="w-5 h-5" />
+                )}
               </div>
               <span className="text-xs sm:text-sm font-bold text-slate-700 group-hover:text-blue-900">
-                {lang === 'hi' ? 'फोटो चुनें या कैमरे से खींचें' : 'Select photo or take a picture'}
+                {isCompressingImage
+                  ? (isHi ? 'फोटो कंप्रेस हो रही है...' : 'Compressing photo...')
+                  : (lang === 'hi' ? 'फोटो चुनें या कैमरे से खींचें' : 'Select photo or take a picture')}
               </span>
               <span className="text-[11px] text-slate-400 mt-0.5">
-                PNG, JPG, JPEG (Max 10MB)
+                {isCompressingImage
+                  ? (isHi ? 'कृपया कुछ क्षण प्रतीक्षा करें...' : 'Please wait a moment...')
+                  : 'PNG, JPG, JPEG (Max 10MB)'}
               </span>
               <input
                 type="file"
                 accept="image/*"
                 capture="environment"
+                disabled={isCompressingImage}
                 onChange={handleImageChange}
                 className="sr-only"
               />
@@ -1456,7 +1628,7 @@ const GrievanceForm = ({ onSuccessClose }) => {
               <button
                 type="button"
                 onClick={handleAiGenerateDescription}
-                disabled={isGeneratingAi}
+                disabled={isGeneratingAi || isCompressingImage}
                 className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold text-indigo-700 bg-indigo-50/90 border border-indigo-200/80 shadow-2xs hover:bg-indigo-100/80 hover:border-indigo-300 active:scale-95 transition-all duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 title={isHi ? 'फोटो देखकर AI से विवरण लिखवाएं' : 'Auto-write description from photo using AI'}
               >
@@ -1512,13 +1684,18 @@ const GrievanceForm = ({ onSuccessClose }) => {
       >
         <button
           type="submit"
-          disabled={isSubmitting}
+          disabled={isSubmitting || isCompressingImage}
           className="w-full min-h-[48px] px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] disabled:opacity-60 text-white font-bold text-sm sm:text-base shadow-sm transition-all flex items-center justify-center gap-2 focus:outline-none focus:ring-4 focus:ring-blue-600/30 cursor-pointer"
         >
           {isSubmitting ? (
             <>
               <RefreshCw className="w-4 h-4 animate-spin" />
               <span>{t.btnSubmitting}</span>
+            </>
+          ) : isCompressingImage ? (
+            <>
+              <RefreshCw className="w-4 h-4 animate-spin" />
+              <span>{isHi ? 'फोटो तैयार हो रही है...' : 'Optimizing photo...'}</span>
             </>
           ) : (
             <>
