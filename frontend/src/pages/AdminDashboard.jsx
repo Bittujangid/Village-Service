@@ -1115,36 +1115,40 @@ const AdminDashboard = () => {
 
                           {/* Step-by-step labeled key-value rows */}
                           <div className="px-3.5 py-3 space-y-2.5 text-xs">
-                            <div className="flex items-center justify-between gap-3">
-                              <span className="text-slate-500 font-medium shrink-0">
+                            <div className="grid grid-cols-[88px_1fr] items-center gap-3">
+                              <span className="text-slate-500 font-medium">
                                 {isHi ? 'नाम' : 'Name'}
                               </span>
-                              <span className="text-sm font-semibold text-slate-900 truncate text-right">
+                              <span className="text-sm font-semibold text-slate-900 truncate text-left">
                                 {citizenName}
                               </span>
                             </div>
 
-                            <div className="flex items-center justify-between gap-3">
-                              <span className="text-slate-500 font-medium shrink-0">
+                            <div className="grid grid-cols-[88px_1fr] items-center gap-3">
+                              <span className="text-slate-500 font-medium">
                                 {isHi ? 'वार्ड' : 'Ward'}
                               </span>
-                              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold bg-slate-100 text-slate-800 whitespace-nowrap">
+                              <span className="justify-self-start inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold bg-slate-100 text-slate-800 whitespace-nowrap">
                                 {wardText}
                               </span>
                             </div>
 
-                            <div className="flex items-center justify-between gap-3">
-                              <span className="text-slate-500 font-medium shrink-0">
+                            <div className="grid grid-cols-[88px_1fr] items-center gap-3">
+                              <span className="text-slate-500 font-medium">
                                 {isHi ? 'स्थिति' : 'Status'}
                               </span>
-                              <StatusBadge status={item.status} />
+                              <div className="justify-self-start">
+                                <StatusBadge status={item.status} />
+                              </div>
                             </div>
 
-                            <div className="flex items-center justify-between gap-3">
-                              <span className="text-slate-500 font-medium shrink-0">
+                            <div className="grid grid-cols-[88px_1fr] items-center gap-3">
+                              <span className="text-slate-500 font-medium">
                                 {isHi ? 'लोकेशन' : 'Location'}
                               </span>
-                              <LocationBadge location={item.location} isHi={isHi} compact />
+                              <div className="justify-self-start">
+                                <LocationBadge location={item.location} isHi={isHi} compact />
+                              </div>
                             </div>
                           </div>
 
