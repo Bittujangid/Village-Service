@@ -92,7 +92,7 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
                   src="/sarpanch.png"
                   alt={lang === 'hi' ? 'श्री लखन गुर्जर (सरपंच)' : 'Shree Lakhan Gurjar (Sarpanch)'}
                   onError={() => setImgError(true)}
-                  className="w-10 h-10 sm:w-12 sm:h-12 rounded-full object-cover object-[center_20%] border-2 border-blue-200 shadow-sm shrink-0 bg-slate-100 group-hover:scale-105 transition-transform duration-200"
+                  className="w-[55px] h-[55px] sm:w-[65px] sm:h-[65px] rounded-full object-cover object-[center_20%] border-2 border-blue-200 shadow-sm shrink-0 bg-slate-100 group-hover:scale-105 transition-transform duration-200"
                 />
               )}
 
