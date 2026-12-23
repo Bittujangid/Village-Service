@@ -429,10 +429,16 @@ const GrievanceForm = ({ onSuccessClose }) => {
   const [isDownloading, setIsDownloading] = useState(false);
   const receiptRef = useRef(null);
 
-  // Optional GPS location states (never blocks complaint submission if denied or unavailable)
+  // Mandatory GPS location states — submission is blocked without coordinates.
+  // Users >= 4 km away can still submit; the server flags them as "outside".
   const [locationCoords, setLocationCoords] = useState(null);
   const [locationStatus, setLocationStatus] = useState('idle'); // 'idle' | 'fetching' | 'captured' | 'unavailable'
   const isMountedRef = useRef(true);
+  const hasValidLocation = Boolean(
+    locationCoords &&
+      typeof locationCoords.latitude === 'number' &&
+      typeof locationCoords.longitude === 'number'
+  );
 
   // Phone OTP verification states
   const [isPhoneVerified, setIsPhoneVerified] = useState(false);
@@ -566,7 +572,7 @@ const GrievanceForm = ({ onSuccessClose }) => {
         if (!isMountedRef.current) {
           return;
         }
-        console.warn('Geolocation unavailable (submission still allowed):', geoError?.message);
+        console.warn('Geolocation unavailable (required to submit):', geoError?.message);
         setLocationCoords(null);
         setLocationStatus('unavailable');
       },
@@ -959,6 +965,16 @@ const GrievanceForm = ({ onSuccessClose }) => {
 
     // Wait until client-side image compression finishes before submitting
     if (isCompressingImage) {
+      return;
+    }
+
+    // Guard against submitting without captured GPS coordinates
+    if (!hasValidLocation) {
+      toast.error(
+        isHi
+          ? "शिकायत दर्ज करने के लिए लोकेशन (GPS) अनुमति अनिवार्य है। कृपया लोकेशन ऑन करके 'पुनः प्रयास' दबाएं।"
+          : 'Location (GPS) permission is required to submit a complaint. Please enable location and click Retry.'
+      );
       return;
     }
 
@@ -1750,47 +1766,47 @@ const GrievanceForm = ({ onSuccessClose }) => {
         className="shrink-0 px-4 sm:px-6 pt-3 border-t border-slate-100 bg-white"
         style={{ paddingBottom: 'max(16px, env(safe-area-inset-bottom))' }}
       >
-        {/* Subtle non-blocking GPS location status indicator */}
+        {/* Mandatory GPS location status indicator */}
         {locationStatus !== 'idle' && (
-          <div className="mb-2.5 flex items-center justify-between gap-2 text-[11px]">
+          <div className="mb-2.5">
             {locationStatus === 'fetching' && (
-              <span className="inline-flex items-center gap-1.5 text-blue-700 font-medium">
+              <div className="flex items-center gap-1.5 text-[11px] text-blue-700 font-medium">
                 <RefreshCw className="w-3.5 h-3.5 animate-spin shrink-0" />
                 <span>{isHi ? 'लोकेशन जुड़ रही है...' : 'Fetching location...'}</span>
-              </span>
+              </div>
             )}
             {locationStatus === 'captured' && (
-              <span className="inline-flex items-center gap-1.5 text-emerald-700 font-medium">
+              <div className="flex items-center gap-1.5 text-[11px] text-emerald-700 font-medium">
                 <MapPin className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                 <span>{isHi ? 'लोकेशन प्राप्त हुई' : 'Location captured'}</span>
-              </span>
+              </div>
             )}
             {locationStatus === 'unavailable' && (
-              <>
-                <span className="inline-flex items-center gap-1.5 text-slate-500 min-w-0">
-                  <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                  <span className="truncate">
+              <div className="flex items-start justify-between gap-2.5 p-2.5 rounded-lg bg-red-50 border border-red-200 text-[11px] text-red-700">
+                <span className="flex items-start gap-1.5 min-w-0 leading-snug">
+                  <MapPin className="w-3.5 h-3.5 text-red-600 shrink-0 mt-0.5" />
+                  <span>
                     {isHi
-                      ? 'लोकेशन उपलब्ध नहीं (आप फिर भी शिकायत दर्ज कर सकते हैं)'
-                      : 'Location unavailable (you can still submit)'}
+                      ? "शिकायत दर्ज करने के लिए लोकेशन (GPS) अनुमति अनिवार्य है। कृपया लोकेशन ऑन करके 'पुनः प्रयास' दबाएं।"
+                      : 'Location (GPS) permission is required to submit a complaint. Please enable location and click Retry.'}
                   </span>
                 </span>
                 <button
                   type="button"
                   onClick={requestUserLocation}
-                  className="text-blue-600 hover:text-blue-800 font-semibold shrink-0 cursor-pointer hover:underline"
+                  className="px-2.5 py-1 rounded-md bg-white border border-red-300 text-red-700 hover:bg-red-100 font-bold shrink-0 cursor-pointer transition-colors whitespace-nowrap"
                 >
                   {isHi ? 'पुनः प्रयास' : 'Retry'}
                 </button>
-              </>
+              </div>
             )}
           </div>
         )}
 
         <button
           type="submit"
-          disabled={isSubmitting || isCompressingImage}
-          className="w-full min-h-[48px] px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] disabled:opacity-60 text-white font-bold text-sm sm:text-base shadow-sm transition-all flex items-center justify-center gap-2 focus:outline-none focus:ring-4 focus:ring-blue-600/30 cursor-pointer"
+          disabled={isSubmitting || isCompressingImage || !hasValidLocation}
+          className="w-full min-h-[48px] px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold text-sm sm:text-base shadow-sm transition-all flex items-center justify-center gap-2 focus:outline-none focus:ring-4 focus:ring-blue-600/30 cursor-pointer"
         >
           {isSubmitting ? (
             <>
@@ -1801,6 +1817,11 @@ const GrievanceForm = ({ onSuccessClose }) => {
             <>
               <RefreshCw className="w-4 h-4 animate-spin" />
               <span>{isHi ? 'फोटो तैयार हो रही है...' : 'Optimizing photo...'}</span>
+            </>
+          ) : !hasValidLocation && locationStatus === 'fetching' ? (
+            <>
+              <RefreshCw className="w-4 h-4 animate-spin" />
+              <span>{isHi ? 'लोकेशन जुड़ रही है...' : 'Fetching location...'}</span>
             </>
           ) : (
             <>

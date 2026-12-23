@@ -102,39 +102,25 @@ const evaluateComplaintLocation = (rawLatitude, rawLongitude) => {
   const latResult = parseCoordinate(rawLatitude, -90, 90);
   const lngResult = parseCoordinate(rawLongitude, -180, 180);
 
-  // Case 1: Neither coordinate was sent (e.g. GPS denied or unavailable) — still allow submission
-  if (!latResult.provided && !lngResult.provided) {
-    return {
-      isValid: true,
-      location: {
-        latitude: null,
-        longitude: null,
-        distanceKm: null,
-        isOutsideVillage: false,
-        status: 'unavailable'
-      }
-    };
-  }
-
-  // Case 2: Only one coordinate was provided (incomplete GPS pair)
-  if (latResult.provided !== lngResult.provided) {
+  // Case 1: Missing or incomplete GPS coordinates — location is strictly mandatory
+  if (!latResult.provided || !lngResult.provided) {
     return {
       isValid: false,
       errorMessage:
-        'कृपया अक्षांश (latitude) और देशांतर (longitude) दोनों मान भेजें (Both latitude and longitude are required when providing location)'
+        'शिकायत दर्ज करने के लिए लोकेशन अनुमति (GPS) अनिवार्य है। / Location permission (GPS) is required to submit a complaint.'
     };
   }
 
-  // Case 3: Out-of-range or non-numeric latitude/longitude
+  // Case 2: Out-of-range or non-numeric latitude/longitude
   if (!latResult.isValid || !lngResult.isValid) {
     return {
       isValid: false,
       errorMessage:
-        'अमान्य GPS लोकेशन निर्देशांक (Invalid GPS coordinates: latitude must be -90 to 90 and longitude -180 to 180)'
+        'शिकायत दर्ज करने के लिए मान्य लोकेशन (GPS) निर्देशांक अनिवार्य हैं। / Valid GPS coordinates (latitude -90 to 90, longitude -180 to 180) are required to submit a complaint.'
     };
   }
 
-  // Case 4: Valid coordinates — compute distance from village center on the backend
+  // Case 3: Valid coordinates — compute distance from village center on the backend
   const config = getGeofenceConfig();
   const rawDistanceKm = calculateHaversineDistanceKm(
     config.centerLat,

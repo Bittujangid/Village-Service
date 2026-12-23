@@ -136,7 +136,7 @@ const createComplaint = async (req, res, next) => {
 
     const complaintInput = validationResult.data;
 
-    // 2. Validate optional GPS coordinates and calculate village distance on the server.
+    // 2. Validate mandatory GPS coordinates and calculate village distance on the server.
     //    Any client-sent distanceKm, isOutsideVillage, or status values are ignored.
     const locationResult = evaluateComplaintLocation(req.body.latitude, req.body.longitude);
     if (!locationResult.isValid) {
