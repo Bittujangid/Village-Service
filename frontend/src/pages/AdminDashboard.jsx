@@ -1081,7 +1081,8 @@ const AdminDashboard = () => {
               ) : (
                 <>
                   {/* ── Mobile Summary Cards (< md) ── */}
-                  <div className="md:hidden p-3 space-y-3 bg-slate-50/60">
+                  <div className="md:hidden p-3 bg-slate-50/60">
+                    <div className="w-full max-w-[340px] mx-auto space-y-3">
                     {complaints.map((item) => {
                       const id = item._id || item.id;
                       const citizenName = item.citizenName || item.name || (isHi ? 'गोपनीय' : 'Confidential');
@@ -1115,7 +1116,7 @@ const AdminDashboard = () => {
 
                           {/* Step-by-step labeled key-value rows */}
                           <div className="px-3.5 py-3 space-y-2.5 text-xs">
-                            <div className="grid grid-cols-[88px_1fr] items-center gap-3">
+                            <div className="grid grid-cols-[100px_1fr] items-center gap-6">
                               <span className="text-slate-500 font-medium">
                                 {isHi ? 'नाम' : 'Name'}
                               </span>
@@ -1124,7 +1125,7 @@ const AdminDashboard = () => {
                               </span>
                             </div>
 
-                            <div className="grid grid-cols-[88px_1fr] items-center gap-3">
+                            <div className="grid grid-cols-[100px_1fr] items-center gap-6">
                               <span className="text-slate-500 font-medium">
                                 {isHi ? 'वार्ड' : 'Ward'}
                               </span>
@@ -1133,7 +1134,7 @@ const AdminDashboard = () => {
                               </span>
                             </div>
 
-                            <div className="grid grid-cols-[88px_1fr] items-center gap-3">
+                            <div className="grid grid-cols-[100px_1fr] items-center gap-6">
                               <span className="text-slate-500 font-medium">
                                 {isHi ? 'स्थिति' : 'Status'}
                               </span>
@@ -1142,7 +1143,7 @@ const AdminDashboard = () => {
                               </div>
                             </div>
 
-                            <div className="grid grid-cols-[88px_1fr] items-center gap-3">
+                            <div className="grid grid-cols-[100px_1fr] items-center gap-6">
                               <span className="text-slate-500 font-medium">
                                 {isHi ? 'लोकेशन' : 'Location'}
                               </span>
@@ -1160,6 +1161,7 @@ const AdminDashboard = () => {
                         </div>
                       );
                     })}
+                    </div>
                   </div>
 
                   {/* ── Desktop Table (≥ md) ── */}
