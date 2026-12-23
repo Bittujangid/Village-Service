@@ -26,6 +26,7 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [imgError, setImgError] = useState(false);
 
   // Close mobile drawer on route change
   useEffect(() => {
@@ -63,41 +64,52 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
     <>
       <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-2xs w-full transition-all">
         <div className="w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-14 sm:h-16 lg:h-18">
-            
-            {/* Left Brand: Ashok Chakra + Title */}
+          <div className="flex items-center justify-between gap-2 py-2">
+
+            {/* Left Brand: Sarpanch Circular Photo (with Emblem fallback) + Title */}
             <Link
               to="/"
               className="flex items-center gap-2 sm:gap-3 group focus:outline-none focus:ring-2 focus:ring-blue-900/30 rounded-xl p-1 min-w-0"
               aria-label={t.navTitle}
             >
-              {/* Ashoka Chakra */}
-              <div className="relative flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-full border border-blue-200 bg-gradient-to-br from-blue-50 to-indigo-50/80 shadow-2xs group-hover:scale-105 transition-all duration-200">
-                <svg viewBox="0 0 100 100" className="w-5 h-5 sm:w-7 sm:h-7 text-blue-900" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                  <circle cx="50" cy="50" r="45" stroke="currentColor" strokeWidth="4" />
-                  <circle cx="50" cy="50" r="41" stroke="currentColor" strokeWidth="1.5" />
-                  <circle cx="50" cy="50" r="10" stroke="currentColor" strokeWidth="4" fill="currentColor" />
-                  {Array.from({ length: 24 }).map((_, i) => (
-                    <line key={i} x1="50" y1="50"
-                      x2={50 + 40 * Math.cos((i * 15 * Math.PI) / 180)}
-                      y2={50 + 40 * Math.sin((i * 15 * Math.PI) / 180)}
-                      stroke="currentColor" strokeWidth="2" strokeLinecap="round"
-                    />
-                  ))}
-                </svg>
-              </div>
+              {imgError ? (
+                <div className="relative flex items-center justify-center w-10 h-10 sm:w-12 sm:h-12 shrink-0 rounded-full border-2 border-blue-200 bg-gradient-to-br from-blue-50 to-indigo-50/80 shadow-sm group-hover:scale-105 transition-all duration-200">
+                  <svg viewBox="0 0 100 100" className="w-6 h-6 sm:w-7 sm:h-7 text-blue-900" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <circle cx="50" cy="50" r="45" stroke="currentColor" strokeWidth="4" />
+                    <circle cx="50" cy="50" r="41" stroke="currentColor" strokeWidth="1.5" />
+                    <circle cx="50" cy="50" r="10" stroke="currentColor" strokeWidth="4" fill="currentColor" />
+                    {Array.from({ length: 24 }).map((_, i) => (
+                      <line key={i} x1="50" y1="50"
+                        x2={50 + 40 * Math.cos((i * 15 * Math.PI) / 180)}
+                        y2={50 + 40 * Math.sin((i * 15 * Math.PI) / 180)}
+                        stroke="currentColor" strokeWidth="2" strokeLinecap="round"
+                      />
+                    ))}
+                  </svg>
+                </div>
+              ) : (
+                <img
+                  src="/sarpanch.png"
+                  alt={lang === 'hi' ? 'श्री लखन गुर्जर (सरपंच)' : 'Shree Lakhan Gurjar (Sarpanch)'}
+                  onError={() => setImgError(true)}
+                  className="w-10 h-10 sm:w-12 sm:h-12 rounded-full object-cover object-[center_20%] border-2 border-blue-200 shadow-sm shrink-0 bg-slate-100 group-hover:scale-105 transition-transform duration-200"
+                />
+              )}
 
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <span className="text-sm sm:text-lg lg:text-xl font-bold text-blue-900 tracking-tight group-hover:text-blue-950 transition-colors truncate">
+                  <span className="text-sm sm:text-lg lg:text-xl font-bold leading-tight text-blue-900 tracking-tight group-hover:text-blue-950 transition-colors truncate">
                     {t.navTitle}
                   </span>
-                  <span className="hidden sm:inline-flex px-1.5 py-0.2 rounded text-[10px] font-bold bg-blue-50 text-blue-800 border border-blue-200/80">
+                  <span className="hidden sm:inline-flex px-1.5 py-0.2 rounded text-[10px] font-bold bg-blue-50 text-blue-800 border border-blue-200/80 shrink-0">
                     Gov
                   </span>
                 </div>
-                <p className="hidden md:block text-[11px] font-medium text-slate-500 tracking-wide truncate">
+                <p className="hidden md:block text-[11px] leading-tight font-medium text-slate-500 tracking-wide truncate">
                   {t.navSubtitle}
+                </p>
+                <p className="text-[11px] leading-tight text-slate-600 font-medium truncate">
+                  {lang === 'hi' ? 'श्री लखन गुर्जर (सरपंच)' : 'Shree Lakhan Gurjar (Sarpanch)'}
                 </p>
               </div>
             </Link>
@@ -159,7 +171,7 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
             </div>
 
             {/* Mobile Controls (< md): Compact Language Toggle + Hamburger Button */}
-            <div className="flex md:hidden items-center gap-1.5">
+            <div className="flex md:hidden items-center gap-1.5 shrink-0">
               {/* Quick Language Pill */}
               <button
                 type="button"
