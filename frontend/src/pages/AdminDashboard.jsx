@@ -43,8 +43,8 @@ import StatusBadge from '../components/ui/StatusBadge';
 import LoadingSpinner from '../components/ui/LoadingSpinner';
 import WardHeatmap from '../components/admin/WardHeatmap';
 
-// Displays server-calculated village geofence status and a Google Maps link when GPS is present.
-const LocationBadge = ({ location, isHi }) => {
+// Displays server-calculated village geofence status and optional Google Maps link (single active language).
+const LocationBadge = ({ location, isHi, compact = false }) => {
   const status = location?.status || 'unavailable';
   const hasCoords =
     typeof location?.latitude === 'number' &&
@@ -88,6 +88,10 @@ const LocationBadge = ({ location, isHi }) => {
         <span>{isHi ? 'लोकेशन उपलब्ध नहीं' : 'Location Not Shared'}</span>
       </span>
     );
+  }
+
+  if (compact) {
+    return badgeElement;
   }
 
   return (
@@ -197,6 +201,31 @@ const AdminDashboard = () => {
 
   // Lightbox: holds image URL to show in full-screen overlay, null = closed
   const [selectedImage, setSelectedImage] = useState(null);
+
+  // Mobile detail drawer: stores the open complaint ID so updates sync live from complaints[]
+  const [selectedComplaintId, setSelectedComplaintId] = useState(null);
+  const selectedComplaint = selectedComplaintId
+    ? complaints.find((c) => (c._id || c.id) === selectedComplaintId) || null
+    : null;
+
+  // Lock background scroll and allow Escape key to close the mobile detail drawer
+  useEffect(() => {
+    if (!selectedComplaintId) return;
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape' && !selectedImage) {
+        setSelectedComplaintId(null);
+      }
+    };
+
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = '';
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [selectedComplaintId, selectedImage]);
 
   // Notices state (Stale-While-Revalidate with sessionStorage)
   const [notices, setNotices] = useState(() => {
@@ -512,7 +541,7 @@ const AdminDashboard = () => {
         adminRemarks: remarksToSave,
       });
 
-      toast.success('स्थिति सफलतापूर्वक अपडेट की गई!');
+      toast.success(isHi ? 'स्थिति सफलतापूर्वक अपडेट की गई!' : 'Status updated successfully!');
 
       // Immediately update local complaints state
       const updatedComplaints = complaints.map((c) =>
@@ -534,7 +563,10 @@ const AdminDashboard = () => {
       fetchWardAnalyticsData();
     } catch (err) {
       console.warn('Update status error:', err);
-      toast.error(err?.response?.data?.message || 'स्थिति अपडेट करने में समस्या आई');
+      toast.error(
+        err?.response?.data?.message ||
+          (isHi ? 'स्थिति अपडेट करने में समस्या आई' : 'Failed to update status')
+      );
     } finally {
       setEditState((prev) => ({
         ...prev,
@@ -1048,90 +1080,79 @@ const AdminDashboard = () => {
                 </div>
               ) : (
                 <>
-                  {/* ── Mobile Card List (< md) ── */}
-                  <div className="md:hidden divide-y divide-slate-100">
+                  {/* ── Mobile Summary Cards (< md) ── */}
+                  <div className="md:hidden p-3 space-y-3 bg-slate-50/60">
                     {complaints.map((item) => {
                       const id = item._id || item.id;
-                      const itemEdit = editState[id] || {};
-                      const selectedStatus = itemEdit.status !== undefined ? itemEdit.status : item.status;
-                      const isSaving = itemEdit.saving;
+                      const citizenName = item.citizenName || item.name || (isHi ? 'गोपनीय' : 'Confidential');
+                      const wardText = isHi
+                        ? `वार्ड ${item.wardNumber ?? item.ward ?? '—'}`
+                        : `Ward ${item.wardNumber ?? item.ward ?? '—'}`;
 
                       return (
-                        <div key={id} className="px-4 py-3 hover:bg-slate-50/60 transition-colors">
-                          {/* Top row: name + ward + category + status */}
-                          <div className="flex items-start justify-between gap-2 mb-2">
-                            <div className="min-w-0">
-                              <p className="text-sm font-semibold text-slate-900 truncate">
-                                {item.citizenName || item.name || (isHi ? 'गोपनीय' : 'Confidential')}
-                              </p>
-                              <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
-                                <span className="text-[10px] font-bold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">
-                                  {isHi ? `वार्ड ${item.wardNumber ?? item.ward ?? '—'}` : `Ward ${item.wardNumber ?? item.ward ?? '—'}`}
-                                </span>
-                                <span className="text-[10px] text-slate-500 truncate">{getCategoryDisplay(item.category, lang)}</span>
-                              </div>
-                            </div>
-                            <StatusBadge status={item.status} />
+                        <div
+                          key={id}
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => setSelectedComplaintId(id)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              setSelectedComplaintId(id);
+                            }
+                          }}
+                          className="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden transition-all active:scale-[0.99] cursor-pointer hover:border-blue-300"
+                        >
+                          {/* Subtle Header: Tracking ID + Date */}
+                          <div className="px-3.5 py-2 border-b border-slate-100 flex items-center justify-between gap-2 bg-slate-50/50">
+                            <span className="font-mono text-xs font-bold text-emerald-800 truncate">
+                              #{item.trackingId || id}
+                            </span>
+                            <span className="text-[11px] text-slate-400 whitespace-nowrap shrink-0">
+                              {formatDate(item.createdAt)}
+                            </span>
                           </div>
 
-                          {/* Middle: phone call + tracking ID + photo */}
-                          <div className="flex items-center justify-between gap-2 mb-2">
-                            <a
-                              href={`tel:+91${item.phone}`}
-                              className="bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1 hover:bg-emerald-100 transition-colors"
-                            >
-                              <Phone className="w-3.5 h-3.5" />
-                              <span>{item.phone}</span>
-                            </a>
-                            <div className="flex items-center gap-1.5">
-                              {(item.imageUrl || item.image || item.photoUrl || item.attachment) ? (
-                                <button
-                                  type="button"
-                                  onClick={() => setSelectedImage(item.imageUrl || item.image || item.photoUrl || item.attachment)}
-                                  className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg transition-colors cursor-pointer"
-                                  title={isHi ? 'फोटो देखें' : 'View Photo'}
-                                >
-                                  <Eye className="w-3 h-3 shrink-0" />
-                                  <span>{isHi ? 'फोटो' : 'Photo'}</span>
-                                </button>
-                              ) : (
-                                <span className="inline-flex items-center gap-1 text-[10px] text-slate-400">
-                                  <ImageOff className="w-3 h-3 shrink-0" />
-                                  <span>{isHi ? 'फोटो नहीं' : 'No Photo'}</span>
-                                </span>
-                              )}
-                              <span className="text-[11px] text-slate-400 font-mono">
-                                #{item.trackingId || id}
+                          {/* Step-by-step labeled key-value rows */}
+                          <div className="px-3.5 py-3 space-y-2.5 text-xs">
+                            <div className="flex items-center justify-between gap-3">
+                              <span className="text-slate-500 font-medium shrink-0">
+                                {isHi ? 'नाम' : 'Name'}
+                              </span>
+                              <span className="text-sm font-semibold text-slate-900 truncate text-right">
+                                {citizenName}
                               </span>
                             </div>
+
+                            <div className="flex items-center justify-between gap-3">
+                              <span className="text-slate-500 font-medium shrink-0">
+                                {isHi ? 'वार्ड' : 'Ward'}
+                              </span>
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold bg-slate-100 text-slate-800 whitespace-nowrap">
+                                {wardText}
+                              </span>
+                            </div>
+
+                            <div className="flex items-center justify-between gap-3">
+                              <span className="text-slate-500 font-medium shrink-0">
+                                {isHi ? 'स्थिति' : 'Status'}
+                              </span>
+                              <StatusBadge status={item.status} />
+                            </div>
+
+                            <div className="flex items-center justify-between gap-3">
+                              <span className="text-slate-500 font-medium shrink-0">
+                                {isHi ? 'लोकेशन' : 'Location'}
+                              </span>
+                              <LocationBadge location={item.location} isHi={isHi} compact />
+                            </div>
                           </div>
 
-                          {/* Geofence Location Status & Map Link */}
-                          <div className="mb-2">
-                            <LocationBadge location={item.location} isHi={isHi} />
+                          {/* Bottom Action Strip */}
+                          <div className="px-3.5 py-2.5 bg-blue-50/50 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-blue-700">
+                            <span>{isHi ? 'विवरण व कार्रवाई देखें' : 'View Details'}</span>
+                            <ChevronRight className="w-4 h-4 shrink-0" />
                           </div>
-
-                          {/* Bottom: status change select */}
-                          <select
-                            value={selectedStatus}
-                            onChange={(e) => handleStatusChange(id, e.target.value)}
-                            disabled={isSaving}
-                            className="w-full text-xs py-1.5 px-2 rounded-lg border border-slate-200 bg-white text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-900 disabled:opacity-60"
-                          >
-                            <option value="Pending">{isHi ? 'लंबित' : 'Pending'}</option>
-                            <option value="In Progress">{isHi ? 'प्रगति पर' : 'In Progress'}</option>
-                            <option value="Resolved">{isHi ? 'समाधान पूर्ण' : 'Resolved'}</option>
-                          </select>
-                          {(itemEdit.status !== undefined && itemEdit.status !== item.status) && (
-                            <button
-                              type="button"
-                              disabled={isSaving}
-                              onClick={() => handleSaveStatus(item)}
-                              className="mt-1.5 w-full min-h-[36px] rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:bg-emerald-400 text-white font-bold text-xs transition-colors cursor-pointer"
-                            >
-                              {isSaving ? (isHi ? 'सेव हो रहा है...' : 'Saving...') : (isHi ? 'स्थिति सेव करें' : 'Save Status')}
-                            </button>
-                          )}
                         </div>
                       );
                     })}
@@ -1139,82 +1160,83 @@ const AdminDashboard = () => {
 
                   {/* ── Desktop Table (≥ md) ── */}
                   <div className="hidden md:block overflow-x-auto">
-                  <table className="w-full text-left border-collapse min-w-[1140px]">
+                  <table className="w-full text-left border-collapse min-w-[960px]">
                     <thead>
                       <tr className="bg-slate-50/80 border-b border-slate-200 text-xs font-bold text-slate-600 uppercase tracking-wider">
-                        <th className="py-3.5 px-4">Tracking ID</th>
-                        <th className="py-3.5 px-4">{isHi ? 'नागरिक नाम' : 'Citizen Name'}</th>
-                        <th className="py-3.5 px-4">{isHi ? 'फोन (Call)' : 'Phone (Call)'}</th>
-                        <th className="py-3.5 px-4">{isHi ? 'वार्ड' : 'Ward'}</th>
-                        <th className="py-3.5 px-4">{isHi ? 'लोकेशन' : 'Location'}</th>
-                        <th className="py-3.5 px-4">{isHi ? 'श्रेणी' : 'Category'}</th>
-                        <th className="py-3.5 px-4">{isHi ? 'फोटो' : 'Photo'}</th>
-                        <th className="py-3.5 px-4">{isHi ? 'दिनांक' : 'Date'}</th>
-                        <th className="py-3.5 px-4">{isHi ? 'स्थिति' : 'Status'}</th>
-                        <th className="py-3.5 px-4 min-w-[280px]">{isHi ? 'कार्रवाई एवं टिप्पणी' : 'Actions & Remarks'}</th>
+                        <th className="py-3 px-2.5 whitespace-nowrap">{isHi ? 'ट्रैकिंग आईडी' : 'Tracking ID'}</th>
+                        <th className="py-3 px-2.5 whitespace-nowrap">{isHi ? 'नागरिक नाम' : 'Citizen Name'}</th>
+                        <th className="py-3 px-2.5 whitespace-nowrap">{isHi ? 'फोन' : 'Phone'}</th>
+                        <th className="py-3 px-2.5 whitespace-nowrap">{isHi ? 'वार्ड' : 'Ward'}</th>
+                        <th className="py-3 px-2.5 whitespace-nowrap">{isHi ? 'लोकेशन' : 'Location'}</th>
+                        <th className="py-3 px-2.5 whitespace-nowrap">{isHi ? 'श्रेणी' : 'Category'}</th>
+                        <th className="py-3 px-2.5 whitespace-nowrap">{isHi ? 'फोटो' : 'Photo'}</th>
+                        <th className="py-3 px-2.5 whitespace-nowrap">{isHi ? 'दिनांक' : 'Date'}</th>
+                        <th className="py-3 px-2.5 whitespace-nowrap">{isHi ? 'स्थिति' : 'Status'}</th>
+                        <th className="py-3 px-2.5 w-[205px] max-w-[215px] whitespace-nowrap">{isHi ? 'कार्रवाई एवं टिप्पणी' : 'Actions & Remarks'}</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-200 text-sm">
+                    <tbody className="divide-y divide-slate-200 text-xs">
                       {complaints.map((item) => {
                         const id = item._id || item.id;
                         const itemEdit = editState[id] || {};
                         const selectedStatus = itemEdit.status !== undefined ? itemEdit.status : item.status;
                         const currentRemarks = itemEdit.adminRemarks !== undefined ? itemEdit.adminRemarks : (item.adminRemarks || '');
                         const isSaving = itemEdit.saving;
+                        const photoUrl = item.imageUrl || item.image || item.photoUrl || item.attachment;
 
                         return (
                           <tr key={id} className="hover:bg-slate-50/60 transition-colors">
                             {/* Tracking ID */}
-                            <td className="py-4 px-4 font-mono font-bold text-emerald-800">
+                            <td className="py-3 px-2.5 font-mono font-bold text-emerald-800 whitespace-nowrap">
                               #{item.trackingId || id}
                             </td>
 
                             {/* Citizen Name */}
-                            <td className="py-4 px-4 font-semibold text-slate-900">
+                            <td className="py-3 px-2.5 font-semibold text-slate-900">
                               {item.citizenName || item.name || (isHi ? 'गोपनीय' : 'Confidential')}
                             </td>
 
                             {/* Phone with Call Link */}
-                            <td className="py-4 px-4">
+                            <td className="py-3 px-2.5 whitespace-nowrap">
                               <a
                                 href={`tel:${item.phone}`}
-                                className="inline-flex items-center gap-1.5 text-emerald-700 hover:text-emerald-900 font-mono font-medium underline"
+                                className="inline-flex items-center gap-1 text-emerald-700 hover:text-emerald-900 font-mono font-medium underline"
                               >
-                                <Phone className="w-3.5 h-3.5" />
+                                <Phone className="w-3.5 h-3.5 shrink-0" />
                                 <span>{item.phone}</span>
                               </a>
                             </td>
 
                             {/* Ward */}
-                            <td className="py-4 px-4">
+                            <td className="py-3 px-2.5 whitespace-nowrap">
                               <span className="inline-flex items-center p-[3px] justify-center whitespace-nowrap rounded-md text-xs font-bold bg-slate-100 text-slate-800">
                                 {isHi ? `वार्ड ${item.wardNumber ?? item.ward ?? 'अस्पष्ट'}` : `Ward ${item.wardNumber ?? item.ward ?? 'N/A'}`}
                               </span>
                             </td>
 
                             {/* Geofence Location Status & Map Link */}
-                            <td className="py-4 px-4">
+                            <td className="py-3 px-2.5">
                               <LocationBadge location={item.location} isHi={isHi} />
                             </td>
 
                             {/* Category */}
-                            <td className="py-4 px-4 text-xs font-semibold text-slate-700">
+                            <td className="py-3 px-2.5 text-xs font-semibold text-slate-700">
                               {getCategoryDisplay(item.category, lang)}
                             </td>
 
                             {/* Image Thumbnail / Lightbox Trigger */}
-                            <td className="py-4 px-4">
-                              {(item.imageUrl || item.image || item.photoUrl || item.attachment) ? (
+                            <td className="py-3 px-2.5 whitespace-nowrap">
+                              {photoUrl ? (
                                 <button
                                   type="button"
-                                  onClick={() => setSelectedImage(item.imageUrl || item.image || item.photoUrl || item.attachment)}
-                                  className="inline-flex items-center gap-2 group cursor-pointer"
+                                  onClick={() => setSelectedImage(photoUrl)}
+                                  className="inline-flex items-center gap-1.5 group cursor-pointer"
                                   title={isHi ? 'फोटो देखें' : 'View Photo'}
                                 >
                                   <img
-                                    src={item.imageUrl || item.image || item.photoUrl || item.attachment}
-                                    alt="Complaint Photo"
-                                    className="w-10 h-10 object-cover rounded-lg border border-slate-200 group-hover:scale-110 group-hover:shadow-md transition-all"
+                                    src={photoUrl}
+                                    alt={isHi ? 'शिकायत फोटो' : 'Complaint Photo'}
+                                    className="w-9 h-9 object-cover rounded-lg border border-slate-200 group-hover:scale-110 group-hover:shadow-md transition-all"
                                   />
                                   <span className="text-[11px] font-semibold text-blue-700 group-hover:text-blue-900 group-hover:underline transition-colors">
                                     {isHi ? 'देखें' : 'View'}
@@ -1229,23 +1251,23 @@ const AdminDashboard = () => {
                             </td>
 
                             {/* Date */}
-                            <td className="py-4 px-4 text-xs text-slate-500 whitespace-nowrap">
+                            <td className="py-3 px-2.5 text-xs text-slate-500 whitespace-nowrap">
                               {formatDate(item.createdAt)}
                             </td>
 
                             {/* Status Badge */}
-                            <td className="py-4 px-4">
+                            <td className="py-3 px-2.5 whitespace-nowrap">
                               <StatusBadge status={item.status} />
                             </td>
 
-                            {/* Inline Actions */}
-                            <td className="py-4 px-4">
-                              <div className="space-y-2">
-                                <div className="flex items-center gap-2">
+                            {/* Compact Inline Actions & Remarks */}
+                            <td className="py-3 px-2.5 w-[205px] max-w-[215px]">
+                              <div className="space-y-1.5">
+                                <div className="flex items-center gap-1.5">
                                   <select
                                     value={selectedStatus}
                                     onChange={(e) => handleStatusChange(id, e.target.value)}
-                                    className="min-h-[38px] px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 flex-1"
+                                    className="min-h-[34px] px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 flex-1 min-w-0 max-w-[120px]"
                                   >
                                     <option value="Pending">{isHi ? 'लंबित' : 'Pending'}</option>
                                     <option value="In Progress">{isHi ? 'प्रगति पर' : 'In Progress'}</option>
@@ -1256,9 +1278,9 @@ const AdminDashboard = () => {
                                     type="button"
                                     disabled={isSaving}
                                     onClick={() => handleSaveStatus(item)}
-                                    className="min-h-[38px] px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:bg-emerald-400 text-white font-bold text-xs shadow-xs transition-colors focus:outline-none cursor-pointer"
+                                    className="min-h-[34px] px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:bg-emerald-400 text-white font-bold text-xs shadow-xs transition-colors focus:outline-none cursor-pointer shrink-0 whitespace-nowrap"
                                   >
-                                    {isSaving ? '...' : (isHi ? 'सेव करें' : 'Save')}
+                                    {isSaving ? '...' : (isHi ? 'सुरक्षित करें' : 'Save')}
                                   </button>
                                 </div>
 
@@ -1266,8 +1288,8 @@ const AdminDashboard = () => {
                                   rows={1}
                                   value={currentRemarks}
                                   onChange={(e) => handleRemarksChange(id, e.target.value)}
-                                  placeholder={isHi ? 'प्रशासनिक टिप्पणी लिखें...' : 'Add administrative remarks...'}
-                                  className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                                  placeholder={isHi ? 'प्रशासनिक टिप्पणी लिखें...' : 'Add remarks...'}
+                                  className="w-full max-w-[200px] px-2 py-1 rounded-lg border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 resize-none"
                                 />
                               </div>
                             </td>
@@ -1711,6 +1733,222 @@ const AdminDashboard = () => {
 
       </main>
       </div>
+
+      {/* ── Mobile Complaint Detail Bottom Drawer / Modal ── */}
+      {selectedComplaint && (() => {
+        const detailId = selectedComplaint._id || selectedComplaint.id;
+        const detailEdit = editState[detailId] || {};
+        const detailStatus = detailEdit.status !== undefined ? detailEdit.status : selectedComplaint.status;
+        const detailRemarks = detailEdit.adminRemarks !== undefined ? detailEdit.adminRemarks : (selectedComplaint.adminRemarks || '');
+        const detailSaving = detailEdit.saving;
+        const detailPhoto =
+          selectedComplaint.imageUrl ||
+          selectedComplaint.image ||
+          selectedComplaint.photoUrl ||
+          selectedComplaint.attachment;
+        const detailCitizenName =
+          selectedComplaint.citizenName ||
+          selectedComplaint.name ||
+          (isHi ? 'गोपनीय' : 'Confidential');
+        const detailWardText = isHi
+          ? `वार्ड ${selectedComplaint.wardNumber ?? selectedComplaint.ward ?? '—'}`
+          : `Ward ${selectedComplaint.wardNumber ?? selectedComplaint.ward ?? '—'}`;
+
+        return (
+          <div
+            className="fixed inset-0 z-[150] flex items-end sm:items-center justify-center bg-black/60 p-0 sm:p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-label={isHi ? 'शिकायत विवरण' : 'Complaint Details'}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setSelectedComplaintId(null);
+            }}
+          >
+            <div
+              className="relative w-full sm:max-w-lg max-h-[90%] flex flex-col bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Pinned Drawer Header */}
+              <div className="shrink-0 px-4 py-3.5 border-b border-slate-200 flex items-center justify-between gap-3 bg-white">
+                <div className="min-w-0">
+                  <h3 className="text-base font-bold text-slate-900 truncate">
+                    {isHi ? 'शिकायत विवरण' : 'Complaint Details'}
+                  </h3>
+                  <p className="text-[11px] text-slate-500 font-mono truncate mt-0.5">
+                    #{selectedComplaint.trackingId || detailId} • {formatDate(selectedComplaint.createdAt)}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedComplaintId(null)}
+                  className="w-10 h-10 flex items-center justify-center rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors shrink-0 cursor-pointer"
+                  aria-label={isHi ? 'बंद करें' : 'Close'}
+                >
+                  <XIcon className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* Scrollable Drawer Content */}
+              <div
+                className="min-h-0 flex-1 overflow-y-auto px-4 py-4 space-y-4 bg-white touch-pan-y"
+                style={{ WebkitOverflowScrolling: 'touch' }}
+              >
+                {/* 1. Citizen, Ward & Status */}
+                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5 text-xs">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-slate-500 font-medium">{isHi ? 'नाम' : 'Name'}</span>
+                    <span className="text-sm font-bold text-slate-900 text-right">{detailCitizenName}</span>
+                  </div>
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-slate-500 font-medium">{isHi ? 'वार्ड' : 'Ward'}</span>
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold bg-white border border-slate-200 text-slate-800">
+                      {detailWardText}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-slate-500 font-medium">{isHi ? 'स्थिति' : 'Status'}</span>
+                    <StatusBadge status={selectedComplaint.status} />
+                  </div>
+                </div>
+
+                {/* 2. Phone & Call Action */}
+                <div className="p-3.5 rounded-xl border border-slate-200 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-semibold text-slate-500">
+                      {isHi ? 'फोन' : 'Phone'}
+                    </p>
+                    <a
+                      href={`tel:+91${selectedComplaint.phone}`}
+                      className="text-sm font-mono font-bold text-slate-900 hover:underline block truncate"
+                    >
+                      {selectedComplaint.phone}
+                    </a>
+                  </div>
+                  <a
+                    href={`tel:+91${selectedComplaint.phone}`}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-colors shrink-0"
+                  >
+                    <Phone className="w-3.5 h-3.5 shrink-0" />
+                    <span>{isHi ? 'कॉल करें' : 'Call'}</span>
+                  </a>
+                </div>
+
+                {/* 3. Issue Category & Description */}
+                <div className="p-3.5 rounded-xl border border-slate-200 space-y-2">
+                  <div className="flex items-center justify-between gap-3 text-xs">
+                    <span className="text-slate-500 font-medium shrink-0">
+                      {isHi ? 'श्रेणी' : 'Category'}
+                    </span>
+                    <span className="font-bold text-slate-800 text-right">
+                      {getCategoryDisplay(selectedComplaint.category, lang)}
+                    </span>
+                  </div>
+                  {selectedComplaint.description && (
+                    <div className="pt-2 border-t border-slate-100">
+                      <p className="text-[11px] font-semibold text-slate-500 mb-1">
+                        {isHi ? 'विवरण' : 'Description'}
+                      </p>
+                      <p className="text-xs text-slate-700 leading-relaxed whitespace-pre-wrap">
+                        {selectedComplaint.description}
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                {/* 4. Location Status & Google Maps Link */}
+                <div className="p-3.5 rounded-xl border border-slate-200 space-y-2">
+                  <p className="text-[11px] font-semibold text-slate-500">
+                    {isHi ? 'लोकेशन' : 'Location'}
+                  </p>
+                  <LocationBadge location={selectedComplaint.location} isHi={isHi} />
+                </div>
+
+                {/* 5. Complaint Photo */}
+                <div className="p-3.5 rounded-xl border border-slate-200 space-y-2.5">
+                  <p className="text-[11px] font-semibold text-slate-500">
+                    {isHi ? 'फोटो' : 'Photo'}
+                  </p>
+                  {detailPhoto ? (
+                    <div className="flex items-center gap-3">
+                      <img
+                        src={detailPhoto}
+                        alt={isHi ? 'शिकायत फोटो' : 'Complaint Photo'}
+                        className="w-20 h-20 object-cover rounded-xl border border-slate-200 shrink-0 cursor-pointer"
+                        onClick={() => setSelectedImage(detailPhoto)}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setSelectedImage(detailPhoto)}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-bold transition-colors cursor-pointer"
+                      >
+                        <Eye className="w-4 h-4 shrink-0" />
+                        <span>{isHi ? 'फोटो देखें' : 'View Photo'}</span>
+                      </button>
+                    </div>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 text-xs text-slate-400">
+                      <ImageOff className="w-4 h-4 shrink-0" />
+                      <span>{isHi ? 'फोटो उपलब्ध नहीं' : 'No Photo'}</span>
+                    </span>
+                  )}
+                </div>
+
+                {/* 6. Status Update, Remarks & Save */}
+                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-3">
+                  <div>
+                    <label
+                      htmlFor="mobile-detail-status"
+                      className="block text-[11px] font-semibold text-slate-600 mb-1"
+                    >
+                      {isHi ? 'स्थिति बदलें' : 'Update Status'}
+                    </label>
+                    <select
+                      id="mobile-detail-status"
+                      value={detailStatus}
+                      onChange={(e) => handleStatusChange(detailId, e.target.value)}
+                      disabled={detailSaving}
+                      className="w-full min-h-[40px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:opacity-60"
+                    >
+                      <option value="Pending">{isHi ? 'लंबित' : 'Pending'}</option>
+                      <option value="In Progress">{isHi ? 'प्रगति पर' : 'In Progress'}</option>
+                      <option value="Resolved">{isHi ? 'समाधान पूर्ण' : 'Resolved'}</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="mobile-detail-remarks"
+                      className="block text-[11px] font-semibold text-slate-600 mb-1"
+                    >
+                      {isHi ? 'प्रशासनिक टिप्पणी' : 'Remarks'}
+                    </label>
+                    <textarea
+                      id="mobile-detail-remarks"
+                      rows={3}
+                      value={detailRemarks}
+                      onChange={(e) => handleRemarksChange(detailId, e.target.value)}
+                      placeholder={isHi ? 'प्रशासनिक टिप्पणी लिखें...' : 'Add remarks...'}
+                      disabled={detailSaving}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:opacity-60"
+                    />
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={detailSaving}
+                    onClick={() => handleSaveStatus(selectedComplaint)}
+                    className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:bg-emerald-400 text-white font-bold text-sm shadow-xs transition-colors cursor-pointer"
+                  >
+                    {detailSaving
+                      ? (isHi ? 'सुरक्षित हो रहा है...' : 'Saving...')
+                      : (isHi ? 'सुरक्षित करें' : 'Save')}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* ── Image Lightbox Overlay ── */}
       {selectedImage && (
