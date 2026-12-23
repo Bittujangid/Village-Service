@@ -31,6 +31,7 @@ import {
   Eye,
   X as XIcon,
   ImageOff,
+  MapPin,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
@@ -41,6 +42,72 @@ import { enrichNotice } from '../components/NoticeBoard';
 import StatusBadge from '../components/ui/StatusBadge';
 import LoadingSpinner from '../components/ui/LoadingSpinner';
 import WardHeatmap from '../components/admin/WardHeatmap';
+
+// Displays server-calculated village geofence status and a Google Maps link when GPS is present.
+const LocationBadge = ({ location, isHi }) => {
+  const status = location?.status || 'unavailable';
+  const hasCoords =
+    typeof location?.latitude === 'number' &&
+    typeof location?.longitude === 'number';
+  const hasDistance = typeof location?.distanceKm === 'number';
+  const distanceLabel = hasDistance ? location.distanceKm.toFixed(1) : '—';
+  const mapUrl = hasCoords
+    ? `https://www.google.com/maps?q=${location.latitude},${location.longitude}`
+    : null;
+
+  let badgeElement;
+
+  // Outside village radius (>= VILLAGE_RADIUS_KM, default 4 km)
+  if (status === 'outside') {
+    badgeElement = (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-red-50 text-red-700 border border-red-200 whitespace-nowrap">
+        <span>🚩</span>
+        <span>
+          {isHi
+            ? `गांव से बाहर (${distanceLabel} किमी)`
+            : `Outside Village (${distanceLabel} km)`}
+        </span>
+      </span>
+    );
+  } else if (status === 'verified') {
+    // Verified inside village boundary (< VILLAGE_RADIUS_KM, default 4 km)
+    badgeElement = (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
+        <span>✓</span>
+        <span>
+          {isHi
+            ? `गांव के अंदर (${distanceLabel} किमी)`
+            : `Inside Village (${distanceLabel} km)`}
+        </span>
+      </span>
+    );
+  } else {
+    // Permission denied, unsupported device, or older complaint without GPS data
+    badgeElement = (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200 whitespace-nowrap">
+        <span>{isHi ? 'लोकेशन उपलब्ध नहीं' : 'Location Not Shared'}</span>
+      </span>
+    );
+  }
+
+  return (
+    <div className="flex flex-col items-start gap-1">
+      {badgeElement}
+      {mapUrl && (
+        <a
+          href={mapUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-700 hover:text-blue-900 hover:underline whitespace-nowrap"
+        >
+          <MapPin className="w-3 h-3 shrink-0" />
+          <span>{isHi ? 'मैप पर देखें' : 'View on Map'}</span>
+          <ExternalLink className="w-2.5 h-2.5 shrink-0" />
+        </a>
+      )}
+    </div>
+  );
+};
 
 // Lazy-load heavy chart & PDF export dependencies so dashboard shell renders instantly
 const WardCharts = lazy(() => import('../components/admin/WardCharts'));
@@ -1039,6 +1106,11 @@ const AdminDashboard = () => {
                             </div>
                           </div>
 
+                          {/* Geofence Location Status & Map Link */}
+                          <div className="mb-2">
+                            <LocationBadge location={item.location} isHi={isHi} />
+                          </div>
+
                           {/* Bottom: status change select */}
                           <select
                             value={selectedStatus}
@@ -1067,13 +1139,14 @@ const AdminDashboard = () => {
 
                   {/* ── Desktop Table (≥ md) ── */}
                   <div className="hidden md:block overflow-x-auto">
-                  <table className="w-full text-left border-collapse min-w-[1000px]">
+                  <table className="w-full text-left border-collapse min-w-[1140px]">
                     <thead>
                       <tr className="bg-slate-50/80 border-b border-slate-200 text-xs font-bold text-slate-600 uppercase tracking-wider">
                         <th className="py-3.5 px-4">Tracking ID</th>
                         <th className="py-3.5 px-4">{isHi ? 'नागरिक नाम' : 'Citizen Name'}</th>
                         <th className="py-3.5 px-4">{isHi ? 'फोन (Call)' : 'Phone (Call)'}</th>
                         <th className="py-3.5 px-4">{isHi ? 'वार्ड' : 'Ward'}</th>
+                        <th className="py-3.5 px-4">{isHi ? 'लोकेशन' : 'Location'}</th>
                         <th className="py-3.5 px-4">{isHi ? 'श्रेणी' : 'Category'}</th>
                         <th className="py-3.5 px-4">{isHi ? 'फोटो' : 'Photo'}</th>
                         <th className="py-3.5 px-4">{isHi ? 'दिनांक' : 'Date'}</th>
@@ -1117,6 +1190,11 @@ const AdminDashboard = () => {
                               <span className="inline-flex items-center p-[3px] justify-center whitespace-nowrap rounded-md text-xs font-bold bg-slate-100 text-slate-800">
                                 {isHi ? `वार्ड ${item.wardNumber ?? item.ward ?? 'अस्पष्ट'}` : `Ward ${item.wardNumber ?? item.ward ?? 'N/A'}`}
                               </span>
+                            </td>
+
+                            {/* Geofence Location Status & Map Link */}
+                            <td className="py-4 px-4">
+                              <LocationBadge location={item.location} isHi={isHi} />
                             </td>
 
                             {/* Category */}

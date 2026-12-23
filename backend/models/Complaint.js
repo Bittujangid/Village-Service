@@ -79,6 +79,34 @@ const complaintSchema = new mongoose.Schema(
         },
         message: props => `${props.value} एक मान्य ईमेल पता नहीं है (not a valid email address)`
       }
+    },
+    // Optional GPS coordinates captured on complaint submission.
+    // distanceKm, isOutsideVillage, and status are always calculated server-side.
+    location: {
+      latitude: {
+        type: Number,
+        default: null
+      },
+      longitude: {
+        type: Number,
+        default: null
+      },
+      distanceKm: {
+        type: Number,
+        default: null
+      },
+      isOutsideVillage: {
+        type: Boolean,
+        default: false
+      },
+      status: {
+        type: String,
+        enum: {
+          values: ['verified', 'outside', 'unavailable'],
+          message: '{VALUE} मान्य लोकेशन स्थिति नहीं है'
+        },
+        default: 'unavailable'
+      }
     }
   },
   {

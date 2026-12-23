@@ -13,6 +13,7 @@ import {
   Copy,
   Download,
   Landmark,
+  MapPin,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { RecaptchaVerifier, signInWithPhoneNumber } from 'firebase/auth';
@@ -45,6 +46,13 @@ const DESKTOP_BREAKPOINT_PX = 640;
 const OTP_AUTOFOCUS_DELAY_MS = 150;
 const COPY_FEEDBACK_DURATION_MS = 2500;
 const RECEIPT_DOWNLOAD_SCALE = 2;
+
+// Options for browser geolocation request (high accuracy, 10s timeout, 1-min cache)
+const GEOLOCATION_OPTIONS = {
+  enableHighAccuracy: true,
+  timeout: 10000,
+  maximumAge: 60000,
+};
 
 const INITIAL_FORM_DATA = {
   name: '',
@@ -307,8 +315,9 @@ const readFileAsDataUrl = (file) => {
   });
 };
 
-// Build the multipart FormData payload using the exact field names expected by the backend
-const buildComplaintFormData = (formData, imageFile) => {
+// Build the multipart FormData payload using the exact field names expected by the backend.
+// Only raw latitude/longitude are sent; distance and status flags are computed on the server.
+const buildComplaintFormData = (formData, imageFile, locationCoords) => {
   const payload = new FormData();
   payload.append('citizenName', formData.name.trim());
   payload.append('phone', formData.phone.trim());
@@ -318,6 +327,15 @@ const buildComplaintFormData = (formData, imageFile) => {
 
   if (formData.email && formData.email.trim()) {
     payload.append('email', formData.email.trim().toLowerCase());
+  }
+
+  if (
+    locationCoords &&
+    typeof locationCoords.latitude === 'number' &&
+    typeof locationCoords.longitude === 'number'
+  ) {
+    payload.append('latitude', String(locationCoords.latitude));
+    payload.append('longitude', String(locationCoords.longitude));
   }
 
   if (imageFile) {
@@ -410,6 +428,11 @@ const GrievanceForm = ({ onSuccessClose }) => {
   const [copiedId, setCopiedId] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
   const receiptRef = useRef(null);
+
+  // Optional GPS location states (never blocks complaint submission if denied or unavailable)
+  const [locationCoords, setLocationCoords] = useState(null);
+  const [locationStatus, setLocationStatus] = useState('idle'); // 'idle' | 'fetching' | 'captured' | 'unavailable'
+  const isMountedRef = useRef(true);
 
   // Phone OTP verification states
   const [isPhoneVerified, setIsPhoneVerified] = useState(false);
@@ -516,6 +539,48 @@ const GrievanceForm = ({ onSuccessClose }) => {
     return () => {
       cleanupRecaptcha();
       document.body.classList.remove('recaptcha-verified');
+    };
+  }, []);
+
+  // Request the citizen's current GPS coordinates without blocking form usage
+  const requestUserLocation = () => {
+    if (!navigator || !navigator.geolocation) {
+      setLocationCoords(null);
+      setLocationStatus('unavailable');
+      return;
+    }
+
+    setLocationStatus('fetching');
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        if (!isMountedRef.current) {
+          return;
+        }
+        setLocationCoords({
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+        });
+        setLocationStatus('captured');
+      },
+      (geoError) => {
+        if (!isMountedRef.current) {
+          return;
+        }
+        console.warn('Geolocation unavailable (submission still allowed):', geoError?.message);
+        setLocationCoords(null);
+        setLocationStatus('unavailable');
+      },
+      GEOLOCATION_OPTIONS
+    );
+  };
+
+  // Auto-fetch GPS location once when the complaint form opens
+  useEffect(() => {
+    isMountedRef.current = true;
+    requestUserLocation();
+
+    return () => {
+      isMountedRef.current = false;
     };
   }, []);
 
@@ -917,8 +982,8 @@ const GrievanceForm = ({ onSuccessClose }) => {
 
     setIsSubmitting(true);
     try {
-      // Step 3: Build FormData and send the complaint to the backend API
-      const payload = buildComplaintFormData(formData, imageFile);
+      // Step 3: Build FormData (including optional GPS coords) and send to backend API
+      const payload = buildComplaintFormData(formData, imageFile, locationCoords);
       const response = await submitComplaint(payload);
       const trackingId = extractTrackingId(response);
 
@@ -968,6 +1033,9 @@ const GrievanceForm = ({ onSuccessClose }) => {
     resetOtpState();
     setConfirmationResult(null);
     setResendCooldown(0);
+    setLocationCoords(null);
+    setLocationStatus('idle');
+    requestUserLocation();
   };
 
   // Copy the submitted complaint's tracking ID and show temporary confirmation state
@@ -1682,6 +1750,43 @@ const GrievanceForm = ({ onSuccessClose }) => {
         className="shrink-0 px-4 sm:px-6 pt-3 border-t border-slate-100 bg-white"
         style={{ paddingBottom: 'max(16px, env(safe-area-inset-bottom))' }}
       >
+        {/* Subtle non-blocking GPS location status indicator */}
+        {locationStatus !== 'idle' && (
+          <div className="mb-2.5 flex items-center justify-between gap-2 text-[11px]">
+            {locationStatus === 'fetching' && (
+              <span className="inline-flex items-center gap-1.5 text-blue-700 font-medium">
+                <RefreshCw className="w-3.5 h-3.5 animate-spin shrink-0" />
+                <span>{isHi ? 'लोकेशन जुड़ रही है...' : 'Fetching location...'}</span>
+              </span>
+            )}
+            {locationStatus === 'captured' && (
+              <span className="inline-flex items-center gap-1.5 text-emerald-700 font-medium">
+                <MapPin className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                <span>{isHi ? 'लोकेशन प्राप्त हुई' : 'Location captured'}</span>
+              </span>
+            )}
+            {locationStatus === 'unavailable' && (
+              <>
+                <span className="inline-flex items-center gap-1.5 text-slate-500 min-w-0">
+                  <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                  <span className="truncate">
+                    {isHi
+                      ? 'लोकेशन उपलब्ध नहीं (आप फिर भी शिकायत दर्ज कर सकते हैं)'
+                      : 'Location unavailable (you can still submit)'}
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  onClick={requestUserLocation}
+                  className="text-blue-600 hover:text-blue-800 font-semibold shrink-0 cursor-pointer hover:underline"
+                >
+                  {isHi ? 'पुनः प्रयास' : 'Retry'}
+                </button>
+              </>
+            )}
+          </div>
+        )}
+
         <button
           type="submit"
           disabled={isSubmitting || isCompressingImage}

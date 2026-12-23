@@ -1,5 +1,6 @@
 const Complaint = require('../models/Complaint');
 const generateTrackingId = require('../utils/generateTrackingId');
+const { evaluateComplaintLocation } = require('../utils/geofence');
 
 // Validation rules and shared constants
 const INDIAN_PHONE_REGEX = /^[6-9]\d{9}$/;
@@ -135,13 +136,23 @@ const createComplaint = async (req, res, next) => {
 
     const complaintInput = validationResult.data;
 
-    // 2. Read the Cloudinary image URL if the user uploaded a photo
+    // 2. Validate optional GPS coordinates and calculate village distance on the server.
+    //    Any client-sent distanceKm, isOutsideVillage, or status values are ignored.
+    const locationResult = evaluateComplaintLocation(req.body.latitude, req.body.longitude);
+    if (!locationResult.isValid) {
+      return res.status(400).json({
+        success: false,
+        message: locationResult.errorMessage
+      });
+    }
+
+    // 3. Read the Cloudinary image URL if the user uploaded a photo
     const imageUrl = extractUploadedImageUrl(req.file);
 
-    // 3. Create a tracking ID that does not already exist in MongoDB
+    // 4. Create a tracking ID that does not already exist in MongoDB
     const trackingId = await generateUniqueTrackingId();
 
-    // 4. Build and save the new complaint document in MongoDB
+    // 5. Build and save the new complaint document in MongoDB
     const newComplaint = new Complaint({
       trackingId,
       citizenName: complaintInput.citizenName,
@@ -151,13 +162,14 @@ const createComplaint = async (req, res, next) => {
       description: complaintInput.description,
       imageUrl,
       email: complaintInput.email,
+      location: locationResult.location,
       status: 'Pending',
       adminRemarks: DEFAULT_ADMIN_REMARKS
     });
 
     const savedComplaint = await newComplaint.save();
 
-    // 5. Return the saved complaint and tracking ID to the client
+    // 6. Return the saved complaint and tracking ID to the client
     return res.status(201).json({
       success: true,
       message: 'शिकायत सफलतापूर्वक दर्ज कर ली गई है। (Complaint registered successfully)',
