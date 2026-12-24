@@ -33,6 +33,7 @@ const LOCKED_ACCOUNT_MESSAGE =
 const STATUS_PENDING = 'Pending';
 const STATUS_IN_PROGRESS = 'In Progress';
 const STATUS_RESOLVED = 'Resolved';
+const STATUS_REJECTED = 'Rejected';
 const IN_PROGRESS_ALIASES = ['in-progress', 'in_progress', 'in progress'];
 const TOTAL_WARDS = 7;
 const DEFAULT_CATEGORY = 'अन्य';
@@ -69,6 +70,10 @@ const normalizeComplaintStatus = (rawStatus) => {
     lower === 'निस्तारित'
   ) {
     return STATUS_RESOLVED;
+  }
+
+  if (lower === 'rejected' || rawStatus === 'अस्वीकृत' || lower === 'अस्वीकृत') {
+    return STATUS_REJECTED;
   }
 
   return null;
@@ -471,7 +476,7 @@ const updateComplaintStatus = async (req, res, next) => {
       if (!normalizedStatus) {
         return res.status(400).json({
           success: false,
-          message: 'अमान्य स्थिति। मान्य स्थितियां: Pending, In Progress, Resolved'
+          message: 'अमान्य स्थिति। मान्य स्थितियां: Pending, In Progress, Resolved, Rejected'
         });
       }
     }
@@ -485,7 +490,21 @@ const updateComplaintStatus = async (req, res, next) => {
       });
     }
 
-    // 3. Save the previous status so we only send the email when newly marked Resolved
+    // 3. Rejections require a non-empty reason in adminRemarks
+    const nextStatus = normalizedStatus || complaint.status;
+    const nextRemarks =
+      adminRemarks !== undefined
+        ? adminRemarks.trim()
+        : (complaint.adminRemarks || '').trim();
+
+    if (nextStatus === STATUS_REJECTED && !nextRemarks) {
+      return res.status(400).json({
+        success: false,
+        message: 'अस्वीकृति का कारण लिखें / Please provide a reason for rejection'
+      });
+    }
+
+    // 4. Save the previous status so we only send the email when newly marked Resolved
     const previousStatus = complaint.status;
 
     if (normalizedStatus) {
@@ -493,13 +512,13 @@ const updateComplaintStatus = async (req, res, next) => {
     }
 
     if (adminRemarks !== undefined) {
-      complaint.adminRemarks = adminRemarks.trim();
+      complaint.adminRemarks = nextRemarks;
     }
 
-    // 4. Save updated complaint to MongoDB
+    // 5. Save updated complaint to MongoDB
     const updatedComplaint = await complaint.save();
 
-    // 5. Trigger Brevo/SMTP resolution email alert non-blockingly
+    // 6. Trigger Brevo/SMTP resolution email alert non-blockingly
     if (normalizedStatus === STATUS_RESOLVED && previousStatus !== STATUS_RESOLVED) {
       sendResolutionEmailInBackground(updatedComplaint);
     }
@@ -536,6 +555,7 @@ const getDashboardStats = async (req, res, next) => {
     let pending = 0;
     let inProgress = 0;
     let resolved = 0;
+    let rejected = 0;
 
     for (const group of statusGroups) {
       const normalizedStatus = normalizeComplaintStatus(group._id || '');
@@ -545,6 +565,8 @@ const getDashboardStats = async (req, res, next) => {
         inProgress += group.count;
       } else if (normalizedStatus === STATUS_RESOLVED) {
         resolved += group.count;
+      } else if (normalizedStatus === STATUS_REJECTED) {
+        rejected += group.count;
       }
     }
 
@@ -552,7 +574,8 @@ const getDashboardStats = async (req, res, next) => {
       total,
       pending,
       inProgress,
-      resolved
+      resolved,
+      rejected
     };
 
     // 3. Return stats in the format expected by the admin dashboard

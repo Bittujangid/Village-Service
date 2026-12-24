@@ -59,7 +59,7 @@ const complaintSchema = new mongoose.Schema(
     status: {
       type: String,
       enum: {
-        values: ['Pending', 'In Progress', 'Resolved'],
+        values: ['Pending', 'In Progress', 'Resolved', 'Rejected'],
         message: '{VALUE} मान्य स्थिति नहीं है'
       },
       default: 'Pending'

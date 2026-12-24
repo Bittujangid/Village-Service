@@ -1,5 +1,5 @@
 import React from 'react';
-import { Check } from 'lucide-react';
+import { Check, XCircle } from 'lucide-react';
 import { useLang } from '../../context/LanguageContext';
 
 /**
@@ -43,6 +43,29 @@ const StepperStatus = ({ currentStatus }) => {
     // Default: Pending / दर्ज
     return 1;
   };
+
+  const normalizedStatus = (currentStatus || '').toString().toLowerCase().trim();
+  const isRejected = normalizedStatus === 'rejected' || normalizedStatus === 'अस्वीकृत';
+
+  if (isRejected) {
+    return (
+      <div className="w-full py-3">
+        <div className="flex items-center gap-3 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800">
+          <XCircle className="w-5 h-5 text-rose-600 shrink-0" />
+          <div className="text-xs sm:text-sm">
+            <p className="font-bold">
+              {lang === 'hi' ? 'शिकायत अस्वीकृत' : 'Complaint Rejected'}
+            </p>
+            <p className="text-rose-700 text-[11px] sm:text-xs mt-0.5">
+              {lang === 'hi'
+                ? 'कृपया नीचे दी गई प्रशासनिक टिप्पणी में अस्वीकृति का कारण देखें।'
+                : 'Please review the rejection reason in the admin remarks below.'}
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const currentStep = getStepNumber(currentStatus);
 

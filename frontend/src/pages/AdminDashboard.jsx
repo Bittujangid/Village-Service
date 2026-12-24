@@ -30,6 +30,7 @@ import {
   Download,
   Eye,
   X as XIcon,
+  XCircle,
   ImageOff,
   MapPin,
   MessageCircle,
@@ -126,6 +127,7 @@ const INITIAL_STATS = {
   pending: 0,
   inProgress: 0,
   resolved: 0,
+  rejected: 0,
 };
 
 const NOTICE_CATEGORIES = [
@@ -317,12 +319,16 @@ const AdminDashboard = () => {
         c.status === 'समाधान पूर्ण' ||
         c.status === 'निस्तारित'
     ).length;
+    const rejectedCount = items.filter(
+      (c) => c.status?.toLowerCase() === 'rejected' || c.status === 'अस्वीकृत'
+    ).length;
 
     return {
       total: totalComplaints,
       pending: pendingCount,
       inProgress: inProgressCount,
       resolved: resolvedCount,
+      rejected: rejectedCount,
     };
   };
 
@@ -341,6 +347,7 @@ const AdminDashboard = () => {
           pending: Number(statsData.pending ?? 0),
           inProgress: Number(statsData.inProgress ?? statsData.in_progress ?? 0),
           resolved: Number(statsData.resolved ?? 0),
+          rejected: Number(statsData.rejected ?? 0),
         };
         setStats(nextStats);
         try {
@@ -533,6 +540,16 @@ const AdminDashboard = () => {
       currentEdit.adminRemarks !== undefined
         ? currentEdit.adminRemarks
         : complaintItem.adminRemarks || '';
+
+    // Require a clear reason in adminRemarks whenever rejecting a complaint
+    if (statusToSave === 'Rejected' && !remarksToSave.trim()) {
+      toast.error(
+        isHi
+          ? 'अस्वीकृति का कारण लिखें'
+          : 'Please provide a reason for rejection'
+      );
+      return;
+    }
 
     setEditState((prev) => ({
       ...prev,
@@ -855,12 +872,12 @@ const AdminDashboard = () => {
           {(activeTab === 'complaints' || activeTab === 'grievances') && (
             <div className="space-y-3 sm:space-y-4 animate-fadeIn">
               {/* 1. Modern Civic Stats Bar Upgrade */}
-              <div className="bg-white/90 backdrop-blur-xs rounded-2xl border border-slate-200/80 shadow-[0_2px_12px_-4px_rgba(0,0,0,0.06)] p-2.5 sm:p-3 grid grid-cols-4 gap-2 mb-4">
+              <div className="bg-white/90 backdrop-blur-xs rounded-2xl border border-slate-200/80 shadow-[0_2px_12px_-4px_rgba(0,0,0,0.06)] p-2.5 sm:p-3 grid grid-cols-2 sm:grid-cols-5 gap-2 mb-4">
                 {/* Stat 1: Total */}
                 <button
                   type="button"
                   onClick={() => handleStatClick('')}
-                  className={`group relative flex flex-col items-center justify-center py-2 px-1 rounded-xl transition-all duration-200 active:scale-95 cursor-pointer border ${
+                  className={`group relative col-span-2 sm:col-span-1 flex flex-col items-center justify-center py-2 px-1 rounded-xl transition-all duration-200 active:scale-95 cursor-pointer border ${
                     statusFilter === ''
                       ? 'bg-slate-100/90 border-slate-300 ring-2 ring-slate-400/30 shadow-2xs'
                       : 'bg-slate-50/60 border-slate-200/60 hover:bg-slate-100/60'
@@ -935,6 +952,26 @@ const AdminDashboard = () => {
                     {isHi ? 'पूर्ण' : 'Solved'}
                   </span>
                 </button>
+
+                {/* Stat 5: Rejected */}
+                <button
+                  type="button"
+                  onClick={() => handleStatClick('Rejected')}
+                  className={`group relative flex flex-col items-center justify-center py-2 px-1 rounded-xl transition-all duration-200 active:scale-95 cursor-pointer bg-rose-50/70 border border-rose-200/60 ${
+                    statusFilter === 'Rejected'
+                      ? 'ring-2 ring-rose-400 bg-rose-100/80 shadow-2xs'
+                      : 'hover:bg-rose-100/50'
+                  }`}
+                  title={isHi ? 'अस्वीकृत शिकायतें फ़िल्टर करें' : 'Filter by Rejected'}
+                >
+                  <XCircle className="w-3.5 h-3.5 text-rose-500 mb-1" />
+                  <span className="text-rose-600 font-bold text-base sm:text-lg group-hover:scale-105 transition-transform">
+                    {stats.rejected ?? 0}
+                  </span>
+                  <span className="text-[10px] sm:text-xs font-semibold text-rose-700">
+                    {isHi ? 'अस्वीकृत' : 'Rejected'}
+                  </span>
+                </button>
               </div>
 
               {/* 2. Sleek Filter Bar */}
@@ -1004,6 +1041,7 @@ const AdminDashboard = () => {
                           <option value="Pending">{isHi ? 'लंबित' : 'Pending'}</option>
                           <option value="In Progress">{isHi ? 'प्रगति पर' : 'In Progress'}</option>
                           <option value="Resolved">{isHi ? 'समाधान पूर्ण' : 'Resolved'}</option>
+                          <option value="Rejected">{isHi ? 'अस्वीकृत' : 'Rejected'}</option>
                         </select>
                       </div>
 
@@ -1288,6 +1326,7 @@ const AdminDashboard = () => {
                                     <option value="Pending">{isHi ? 'लंबित' : 'Pending'}</option>
                                     <option value="In Progress">{isHi ? 'प्रगति पर' : 'In Progress'}</option>
                                     <option value="Resolved">{isHi ? 'समाधान पूर्ण' : 'Resolved'}</option>
+                                    <option value="Rejected">{isHi ? 'अस्वीकृत' : 'Rejected'}</option>
                                   </select>
 
                                   <button
@@ -1304,8 +1343,16 @@ const AdminDashboard = () => {
                                   rows={1}
                                   value={currentRemarks}
                                   onChange={(e) => handleRemarksChange(id, e.target.value)}
-                                  placeholder={isHi ? 'प्रशासनिक टिप्पणी लिखें...' : 'Add remarks...'}
-                                  className="w-full max-w-[200px] px-2 py-1 rounded-lg border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 resize-none"
+                                  placeholder={
+                                    selectedStatus === 'Rejected'
+                                      ? (isHi ? 'अस्वीकृति का कारण लिखें...' : 'Reason for rejection...')
+                                      : (isHi ? 'प्रशासनिक टिप्पणी लिखें...' : 'Add remarks...')
+                                  }
+                                  className={`w-full max-w-[200px] px-2 py-1 rounded-lg border text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 resize-none ${
+                                    selectedStatus === 'Rejected'
+                                      ? 'border-rose-300 focus:ring-rose-500'
+                                      : 'border-slate-200 focus:ring-emerald-500'
+                                  }`}
                                 />
                               </div>
                             </td>
@@ -1948,6 +1995,7 @@ const AdminDashboard = () => {
                       <option value="Pending">{isHi ? 'लंबित' : 'Pending'}</option>
                       <option value="In Progress">{isHi ? 'प्रगति पर' : 'In Progress'}</option>
                       <option value="Resolved">{isHi ? 'समाधान पूर्ण' : 'Resolved'}</option>
+                      <option value="Rejected">{isHi ? 'अस्वीकृत' : 'Rejected'}</option>
                     </select>
                   </div>
 
@@ -1956,16 +2004,26 @@ const AdminDashboard = () => {
                       htmlFor="mobile-detail-remarks"
                       className="block text-[11px] font-semibold text-slate-600 mb-1"
                     >
-                      {isHi ? 'प्रशासनिक टिप्पणी' : 'Remarks'}
+                      {detailStatus === 'Rejected'
+                        ? (isHi ? 'अस्वीकृति का कारण' : 'Reason for Rejection')
+                        : (isHi ? 'प्रशासनिक टिप्पणी' : 'Remarks')}
                     </label>
                     <textarea
                       id="mobile-detail-remarks"
                       rows={3}
                       value={detailRemarks}
                       onChange={(e) => handleRemarksChange(detailId, e.target.value)}
-                      placeholder={isHi ? 'प्रशासनिक टिप्पणी लिखें...' : 'Add remarks...'}
+                      placeholder={
+                        detailStatus === 'Rejected'
+                          ? (isHi ? 'अस्वीकृति का कारण लिखें...' : 'Enter reason for rejection...')
+                          : (isHi ? 'प्रशासनिक टिप्पणी लिखें...' : 'Add remarks...')
+                      }
                       disabled={detailSaving}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:opacity-60"
+                      className={`w-full px-3 py-2 rounded-xl border bg-white text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 disabled:opacity-60 ${
+                        detailStatus === 'Rejected'
+                          ? 'border-rose-300 focus:ring-rose-500'
+                          : 'border-slate-300 focus:ring-emerald-500'
+                      }`}
                     />
                   </div>
 

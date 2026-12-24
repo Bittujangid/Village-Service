@@ -390,17 +390,43 @@ const StatusTracker = ({ initialQuery = '' }) => {
           )}
 
           {/* Admin Remarks Box */}
-          <div className="p-4 rounded-2xl bg-amber-50/90 border border-amber-200 text-amber-900">
-            <div className="flex items-center gap-2 font-bold text-sm mb-1 text-amber-900">
-              <MessageSquare className="w-4 h-4 text-amber-700" />
-              <span>{t.officerRemarks}:</span>
-            </div>
-            <p className="text-xs sm:text-sm text-amber-950 font-medium pl-6 leading-relaxed">
-              {complaint.adminRemarks || (lang === 'hi'
-                ? 'आपकी शिकायत संबंधित विभाग के संज्ञान में है। जल्द ही आवश्यक कार्रवाई की जाएगी।'
-                : 'Your complaint is under review with the concerned authority. Necessary action will be taken shortly.')}
-            </p>
-          </div>
+          {(() => {
+            const normalizedStatus = (complaint.status || '').toString().toLowerCase().trim();
+            const isRejected = normalizedStatus === 'rejected' || normalizedStatus === 'अस्वीकृत';
+            return (
+              <div
+                className={
+                  isRejected
+                    ? 'p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900'
+                    : 'p-4 rounded-2xl bg-amber-50/90 border border-amber-200 text-amber-900'
+                }
+              >
+                <div
+                  className={`flex items-center gap-2 font-bold text-sm mb-1 ${
+                    isRejected ? 'text-rose-800' : 'text-amber-900'
+                  }`}
+                >
+                  <MessageSquare
+                    className={`w-4 h-4 ${isRejected ? 'text-rose-600' : 'text-amber-700'}`}
+                  />
+                  <span>
+                    {isRejected
+                      ? (lang === 'hi' ? 'अस्वीकृति का कारण' : 'Reason for Rejection')
+                      : t.officerRemarks}:
+                  </span>
+                </div>
+                <p
+                  className={`text-xs sm:text-sm font-medium pl-6 leading-relaxed ${
+                    isRejected ? 'text-rose-900' : 'text-amber-950'
+                  }`}
+                >
+                  {complaint.adminRemarks || (lang === 'hi'
+                    ? 'आपकी शिकायत संबंधित विभाग के संज्ञान में है। जल्द ही आवश्यक कार्रवाई की जाएगी।'
+                    : 'Your complaint is under review with the concerned authority. Necessary action will be taken shortly.')}
+                </p>
+              </div>
+            );
+          })()}
         </div>
       )}
     </div>

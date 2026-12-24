@@ -38,9 +38,9 @@ const StatusBadge = ({ status, className = '' }) => {
   if (normalized === 'rejected' || normalized === 'अस्वीकृत') {
     return (
       <span
-        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-rose-100/90 text-rose-800 border border-rose-300 shadow-2xs ${className}`}
+        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 shadow-2xs ${className}`}
       >
-        <XCircle className="w-3.5 h-3.5 text-rose-700" />
+        <XCircle className="w-3.5 h-3.5 text-rose-600 shrink-0" />
         {t.statusRejected}
       </span>
     );
