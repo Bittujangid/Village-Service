@@ -49,11 +49,41 @@ const OTP_AUTOFOCUS_DELAY_MS = 150;
 const COPY_FEEDBACK_DURATION_MS = 2500;
 const RECEIPT_DOWNLOAD_SCALE = 2;
 
-// Options for browser geolocation request (high accuracy, 10s timeout, 1-min cache)
+// Initial high-accuracy GPS options (15s timeout gives mobile GPS time to lock)
 const GEOLOCATION_OPTIONS = {
   enableHighAccuracy: true,
-  timeout: 10000,
+  timeout: 15000,
+  maximumAge: 30000,
+};
+
+// Fallback options used once automatically if the high-accuracy request times out
+const GEOLOCATION_FALLBACK_OPTIONS = {
+  enableHighAccuracy: false,
+  timeout: 15000,
   maximumAge: 60000,
+};
+
+// Return a single-language message for a GeolocationPositionError code
+const getGeolocationErrorMessage = (errorCode, isHi) => {
+  if (errorCode === 1) {
+    if (isHi) {
+      return 'लोकेशन अनुमति अस्वीकार की गई। कृपया ब्राउज़र सेटिंग्स में लोकेशन अनुमति दें और पुनः प्रयास करें।';
+    }
+    return 'Location permission denied. Please allow location access in your browser settings and try again.';
+  }
+
+  if (errorCode === 3) {
+    if (isHi) {
+      return 'लोकेशन प्राप्त करने में अधिक समय लग रहा है। कृपया पुनः प्रयास करें।';
+    }
+    return 'Location request timed out. Please try again.';
+  }
+
+  // Code 2 (POSITION_UNAVAILABLE) or unsupported/unknown error
+  if (isHi) {
+    return 'लोकेशन प्राप्त नहीं हो सकी। कृपया डिवाइस का GPS / Location चालू करें और पुनः प्रयास करें।';
+  }
+  return 'Unable to fetch location. Please ensure device GPS / Location is turned on and try again.';
 };
 
 const INITIAL_FORM_DATA = {
@@ -446,7 +476,9 @@ const GrievanceForm = ({ onSuccessClose }) => {
   // Users >= 4 km away can still submit; the server flags them as "outside".
   const [locationCoords, setLocationCoords] = useState(null);
   const [locationStatus, setLocationStatus] = useState('idle'); // 'idle' | 'fetching' | 'captured' | 'unavailable'
+  const [locationErrorCode, setLocationErrorCode] = useState(null); // 1 | 2 | 3 | 'unsupported' | null
   const isMountedRef = useRef(true);
+  const locationRequestIdRef = useRef(0);
   const hasValidLocation = Boolean(
     locationCoords &&
       typeof locationCoords.latitude === 'number' &&
@@ -689,33 +721,76 @@ const GrievanceForm = ({ onSuccessClose }) => {
     }
   };
 
-  // Request the citizen's current GPS coordinates without blocking form usage
-  const requestUserLocation = () => {
+  // Request fresh GPS coordinates; automatically retries once with lower accuracy on timeout (code 3)
+  const requestUserLocation = async () => {
     if (!navigator || !navigator.geolocation) {
       setLocationCoords(null);
+      setLocationErrorCode('unsupported');
       setLocationStatus('unavailable');
       return;
     }
 
+    const requestId = locationRequestIdRef.current + 1;
+    locationRequestIdRef.current = requestId;
+    setLocationErrorCode(null);
     setLocationStatus('fetching');
+
+    // Query Permissions API when available (non-blocking; Retry still invokes getCurrentPosition)
+    if (navigator.permissions && typeof navigator.permissions.query === 'function') {
+      try {
+        await navigator.permissions.query({ name: 'geolocation' });
+      } catch {
+        // Ignore unsupported or restricted Permissions API errors
+      }
+    }
+
+    if (!isMountedRef.current || requestId !== locationRequestIdRef.current) {
+      return;
+    }
+
+    const handleSuccess = (position) => {
+      if (!isMountedRef.current || requestId !== locationRequestIdRef.current) {
+        return;
+      }
+      setLocationCoords({
+        latitude: position.coords.latitude,
+        longitude: position.coords.longitude,
+      });
+      setLocationErrorCode(null);
+      setLocationStatus('captured');
+    };
+
+    const handleFailure = (errorCode, message) => {
+      if (!isMountedRef.current || requestId !== locationRequestIdRef.current) {
+        return;
+      }
+      console.warn(`Geolocation failed (code ${errorCode}):`, message);
+      setLocationCoords(null);
+      setLocationErrorCode(errorCode);
+      setLocationStatus('unavailable');
+    };
+
     navigator.geolocation.getCurrentPosition(
-      (position) => {
-        if (!isMountedRef.current) {
-          return;
-        }
-        setLocationCoords({
-          latitude: position.coords.latitude,
-          longitude: position.coords.longitude,
-        });
-        setLocationStatus('captured');
-      },
+      handleSuccess,
       (geoError) => {
-        if (!isMountedRef.current) {
+        if (!isMountedRef.current || requestId !== locationRequestIdRef.current) {
           return;
         }
-        console.warn('Geolocation unavailable (required to submit):', geoError?.message);
-        setLocationCoords(null);
-        setLocationStatus('unavailable');
+
+        // On TIMEOUT (code 3), retry once automatically with network/low-accuracy options
+        if (geoError && geoError.code === 3) {
+          console.warn('Geolocation timed out; retrying once with enableHighAccuracy: false');
+          navigator.geolocation.getCurrentPosition(
+            handleSuccess,
+            (fallbackError) => {
+              handleFailure(fallbackError?.code || 3, fallbackError?.message);
+            },
+            GEOLOCATION_FALLBACK_OPTIONS
+          );
+          return;
+        }
+
+        handleFailure(geoError?.code || 2, geoError?.message);
       },
       GEOLOCATION_OPTIONS
     );
@@ -1112,9 +1187,11 @@ const GrievanceForm = ({ onSuccessClose }) => {
     // Guard against submitting without captured GPS coordinates
     if (!hasValidLocation) {
       toast.error(
-        isHi
-          ? "शिकायत दर्ज करने के लिए लोकेशन (GPS) अनुमति अनिवार्य है। कृपया लोकेशन ऑन करके 'पुनः प्रयास' दबाएं।"
-          : 'Location (GPS) permission is required to submit a complaint. Please enable location and click Retry.'
+        locationErrorCode
+          ? getGeolocationErrorMessage(locationErrorCode, isHi)
+          : (isHi
+            ? "शिकायत दर्ज करने के लिए लोकेशन (GPS) अनुमति अनिवार्य है। कृपया लोकेशन ऑन करके 'पुनः प्रयास' दबाएं।"
+            : 'Location (GPS) permission is required to submit a complaint. Please enable location and click Retry.')
       );
       return;
     }
@@ -1192,6 +1269,7 @@ const GrievanceForm = ({ onSuccessClose }) => {
     setConfirmationResult(null);
     setResendCooldown(0);
     setLocationCoords(null);
+    setLocationErrorCode(null);
     setLocationStatus('idle');
     requestUserLocation();
   };
@@ -1958,9 +2036,7 @@ const GrievanceForm = ({ onSuccessClose }) => {
                 <span className="flex items-start gap-1.5 min-w-0 leading-snug">
                   <MapPin className="w-3.5 h-3.5 text-red-600 shrink-0 mt-0.5" />
                   <span>
-                    {isHi
-                      ? "शिकायत दर्ज करने के लिए लोकेशन (GPS) अनुमति अनिवार्य है। कृपया लोकेशन ऑन करके 'पुनः प्रयास' दबाएं।"
-                      : 'Location (GPS) permission is required to submit a complaint. Please enable location and click Retry.'}
+                    {getGeolocationErrorMessage(locationErrorCode, isHi)}
                   </span>
                 </span>
                 <button
