@@ -5,6 +5,7 @@ import HeroSection from '../components/HeroSection';
 import VillageDirectory from '../components/VillageDirectory';
 import Footer from '../components/Footer';
 import Modal from '../components/ui/Modal';
+import ErrorBoundary from '../components/ErrorBoundary';
 import { useLang } from '../context/LanguageContext';
 import { SearchCheck, FilePlus2, Sparkles, FileText, Search, ShieldCheck } from 'lucide-react';
 
@@ -76,9 +77,11 @@ const CitizenHome = () => {
         icon={<FileText className="w-4 h-4" />}
         maxWidth="max-w-3xl"
       >
-        <Suspense fallback={<ModalLoader />}>
-          {showGrievanceModal && <GrievanceForm onSuccessClose={() => setShowGrievanceModal(false)} />}
-        </Suspense>
+        <ErrorBoundary compact>
+          <Suspense fallback={<ModalLoader />}>
+            {showGrievanceModal && <GrievanceForm onSuccessClose={() => setShowGrievanceModal(false)} />}
+          </Suspense>
+        </ErrorBoundary>
       </Modal>
 
       {/* MODAL 2: Complaint Status Tracker */}

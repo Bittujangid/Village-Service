@@ -102,7 +102,14 @@ function App() {
             <Suspense fallback={<RouteLoader />}>
               <Routes>
                 {/* Citizen Public Portal Home */}
-                <Route path="/" element={<CitizenHome />} />
+                <Route
+                  path="/"
+                  element={
+                    <ErrorBoundary>
+                      <CitizenHome />
+                    </ErrorBoundary>
+                  }
+                />
 
                 {/* Admin Login Route */}
                 <Route
@@ -139,7 +146,9 @@ function App() {
                   path="/admin/dashboard"
                   element={
                     <ProtectedRoute>
-                      <AdminDashboard />
+                      <ErrorBoundary>
+                        <AdminDashboard />
+                      </ErrorBoundary>
                     </ProtectedRoute>
                   }
                 />

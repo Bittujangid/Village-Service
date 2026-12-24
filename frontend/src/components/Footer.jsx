@@ -1,7 +1,13 @@
 import React from 'react';
-import { Building2, ShieldCheck, MapPin, Clock } from 'lucide-react';
+import { Building2, ShieldCheck, MapPin, Clock, MessageCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
+
+// Replace with your real 10-digit WhatsApp support number (keep country code 91)
+const SUPPORT_WHATSAPP_NUMBER = '8955559539';
+const REPORT_ISSUE_MESSAGE =
+  'नमस्ते, ग्राम पंचायत सहरी पोर्टल में मुझे एक तकनीकी समस्या आई है। कृपया स्क्रीनशॉट देखें।\nHello, I found a technical issue in the Gram Panchayat Sahari Portal. Please see the attached screenshot.';
+const REPORT_ISSUE_WHATSAPP_URL = `https://wa.me/${SUPPORT_WHATSAPP_NUMBER}?text=${encodeURIComponent(REPORT_ISSUE_MESSAGE)}`;
 
 export default function Footer({ onOpenGrievance, onOpenTracker, onOpenTrack, onOpenDirectory, onOpenLogin }) {
   const { language, lang } = useLanguage();
@@ -126,6 +132,15 @@ export default function Footer({ onOpenGrievance, onOpenTracker, onOpenTrack, on
           <div>
             © 2026 {isHi ? 'ग्राम पंचायत सहरी. सर्वाधिकार सुरक्षित.' : 'Gram Panchayat Sahari. All rights reserved.'}
           </div>
+          <a
+            href={REPORT_ISSUE_WHATSAPP_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-400 hover:text-emerald-300 transition-colors"
+          >
+            <MessageCircle className="w-3.5 h-3.5 shrink-0" />
+            <span>{isHi ? 'समस्या की रिपोर्ट करें' : 'Report an Issue'}</span>
+          </a>
           <div className="flex items-center gap-2 text-[10px] text-slate-600">
             <span>डिजिटल पंचायत</span>
             <span>•</span>
