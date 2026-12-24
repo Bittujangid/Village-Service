@@ -5,9 +5,11 @@ import { useLanguage } from '../context/LanguageContext';
 
 // Replace with your real 10-digit WhatsApp support number (keep country code 91)
 const SUPPORT_WHATSAPP_NUMBER = '8955559539';
-const REPORT_ISSUE_MESSAGE =
-  'नमस्ते, ग्राम पंचायत सहरी पोर्टल में मुझे एक तकनीकी समस्या आई है। कृपया स्क्रीनशॉट देखें।\nHello, I found a technical issue in the Gram Panchayat Sahari Portal. Please see the attached screenshot.';
-const REPORT_ISSUE_WHATSAPP_URL = `https://wa.me/${SUPPORT_WHATSAPP_NUMBER}?text=${encodeURIComponent(REPORT_ISSUE_MESSAGE)}`;
+const reportMessage = isHindi
+  ? 'नमस्ते, ग्राम पंचायत सहरी पोर्टल में मुझे एक तकनीकी समस्या आई है। कृपया स्क्रीनशॉट देखें।'
+  : 'Hello, I found a technical issue in the Gram Panchayat Sahari Portal. Please see the attached screenshot.';
+
+const whatsappUrl = `https://wa.me/${SUPPORT_WHATSAPP_NUMBER}?text=${encodeURIComponent(reportMessage)}`;
 
 export default function Footer({ onOpenGrievance, onOpenTracker, onOpenTrack, onOpenDirectory, onOpenLogin }) {
   const { language, lang } = useLanguage();
