@@ -32,6 +32,7 @@ import {
   X as XIcon,
   ImageOff,
   MapPin,
+  MessageCircle,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
@@ -42,6 +43,9 @@ import { enrichNotice } from '../components/NoticeBoard';
 import StatusBadge from '../components/ui/StatusBadge';
 import LoadingSpinner from '../components/ui/LoadingSpinner';
 import WardHeatmap from '../components/admin/WardHeatmap';
+
+// WhatsApp support number (with India country code 91) for admin bug reports
+const SUPPORT_WHATSAPP_NUMBER = '918955559539';
 
 // Displays server-calculated village geofence status and optional Google Maps link (single active language).
 const LocationBadge = ({ location, isHi, compact = false }) => {
@@ -686,6 +690,12 @@ const AdminDashboard = () => {
       return dateString;
     }
   };
+
+  // Pre-filled single-language WhatsApp link for admins to report technical issues
+  const reportMessage = isHi
+    ? 'नमस्ते, ग्राम पंचायत सहरी एडमिन पोर्टल में मुझे एक तकनीकी समस्या आई है। कृपया स्क्रीनशॉट देखें।'
+    : 'Hello, I found a technical issue in the Gram Panchayat Sahari Admin Portal. Please see the attached screenshot.';
+  const reportIssueWhatsappUrl = `https://wa.me/${SUPPORT_WHATSAPP_NUMBER}?text=${encodeURIComponent(reportMessage)}`;
 
   return (
     <div className="w-full max-w-full overflow-x-hidden min-h-screen bg-slate-50 flex flex-col">
@@ -1739,6 +1749,26 @@ const AdminDashboard = () => {
 
       </main>
       </div>
+
+      {/* Admin-only Support Bottom Bar */}
+      <footer className="mt-auto w-full bg-white border-t border-slate-200 px-4 py-3">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs text-slate-500">
+          <span>
+            {isHi
+              ? 'कोई तकनीकी समस्या या सुझाव? सीधे स्क्रीनशॉट के साथ भेजें।'
+              : 'Found a technical issue or bug? Send it with a screenshot.'}
+          </span>
+          <a
+            href={reportIssueWhatsappUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-semibold tracking-tight bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition-all duration-200 shrink-0"
+          >
+            <MessageCircle className="w-4 h-4 shrink-0" />
+            <span>{isHi ? 'समस्या की रिपोर्ट करें' : 'Report an Issue'}</span>
+          </a>
+        </div>
+      </footer>
 
       {/* ── Mobile Complaint Detail Bottom Drawer / Modal ── */}
       {selectedComplaint && (() => {
