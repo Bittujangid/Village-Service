@@ -14,6 +14,8 @@ import {
   Download,
   Landmark,
   MapPin,
+  Mic,
+  MicOff,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { RecaptchaVerifier, signInWithPhoneNumber } from 'firebase/auth';
@@ -407,6 +409,14 @@ const getFieldStateClasses = (hasError) => {
   return INPUT_DEFAULT_CLASSES;
 };
 
+// Return the browser's built-in SpeechRecognition constructor, or null if unsupported
+const getSpeechRecognitionConstructor = () => {
+  if (typeof window === 'undefined') {
+    return null;
+  }
+  return window.SpeechRecognition || window.webkitSpeechRecognition || null;
+};
+
 /**
  * Citizen complaint registration form with Firebase Phone OTP verification,
  * photo upload, optional Gemini AI description writing, and digital receipt view.
@@ -424,6 +434,9 @@ const GrievanceForm = ({ onSuccessClose }) => {
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGeneratingAi, setIsGeneratingAi] = useState(false);
+  const [isListening, setIsListening] = useState(false);
+  const recognitionRef = useRef(null);
+  const isSpeechSupported = Boolean(getSpeechRecognitionConstructor());
   const [successResult, setSuccessResult] = useState(null);
   const [copiedId, setCopiedId] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
@@ -547,6 +560,134 @@ const GrievanceForm = ({ onSuccessClose }) => {
       document.body.classList.remove('recaptcha-verified');
     };
   }, []);
+
+  // Abort active voice recognition on unmount so the microphone turns off when the modal closes
+  useEffect(() => {
+    return () => {
+      if (recognitionRef.current) {
+        try {
+          recognitionRef.current.abort();
+        } catch {
+          // Ignore cleanup errors if already stopped
+        }
+        recognitionRef.current = null;
+      }
+    };
+  }, []);
+
+  // Safely stop an active voice-to-text recording session
+  const stopVoiceInput = () => {
+    if (recognitionRef.current) {
+      try {
+        recognitionRef.current.stop();
+      } catch {
+        // Ignore errors if already stopped
+      }
+      recognitionRef.current = null;
+    }
+    setIsListening(false);
+  };
+
+  // Start or stop Web Speech API voice-to-text and append recognized text to description
+  const handleToggleVoiceInput = () => {
+    if (isListening) {
+      stopVoiceInput();
+      return;
+    }
+
+    const SpeechRecognition = getSpeechRecognitionConstructor();
+    if (!SpeechRecognition) {
+      toast(
+        isHi
+          ? 'आपका ब्राउज़र वॉयस टाइपिंग का समर्थन नहीं करता।'
+          : 'Voice typing is not supported in this browser.',
+        { icon: '🎤' }
+      );
+      return;
+    }
+
+    try {
+      const recognition = new SpeechRecognition();
+      recognition.lang = isHi ? 'hi-IN' : 'en-IN';
+      recognition.continuous = false; // Avoid duplicate word glitches on Android Chrome
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+
+      recognition.onresult = (event) => {
+        const transcript = event.results?.[0]?.[0]?.transcript?.trim();
+        if (!transcript) {
+          return;
+        }
+
+        // Append cleanly after any text the user already typed
+        setFormData((prev) => {
+          const existingText = prev.description.trim();
+          const updatedDescription = existingText
+            ? `${existingText} ${transcript}`
+            : transcript;
+          return { ...prev, description: updatedDescription };
+        });
+
+        setErrors((prev) => {
+          if (!prev.description) {
+            return prev;
+          }
+          const next = { ...prev };
+          delete next.description;
+          return next;
+        });
+      };
+
+      recognition.onerror = (event) => {
+        console.warn('Speech recognition error:', event?.error);
+        recognitionRef.current = null;
+        setIsListening(false);
+
+        const errorCode = event?.error;
+        if (errorCode === 'aborted') {
+          return;
+        }
+        if (errorCode === 'not-allowed' || errorCode === 'service-not-allowed') {
+          toast.error(
+            isHi
+              ? 'माइक्रोफ़ोन अनुमति अस्वीकृत। कृपया अनुमति दें।'
+              : 'Microphone permission denied. Please allow access.'
+          );
+        } else if (errorCode === 'no-speech') {
+          toast(
+            isHi
+              ? 'कोई आवाज़ नहीं सुनी गई। कृपया पुनः प्रयास करें।'
+              : 'No speech detected. Please try again.',
+            { icon: '🎤' }
+          );
+        } else {
+          toast.error(
+            isHi
+              ? 'वॉयस इनपुट में समस्या आई। कृपया पुनः प्रयास करें।'
+              : 'Voice input failed. Please try again.'
+          );
+        }
+      };
+
+      recognition.onend = () => {
+        recognitionRef.current = null;
+        setIsListening(false);
+      };
+
+      recognitionRef.current = recognition;
+      setIsListening(true);
+      recognition.start();
+    } catch (err) {
+      console.warn('Failed to start speech recognition:', err?.message);
+      recognitionRef.current = null;
+      setIsListening(false);
+      toast.error(
+        isHi
+          ? 'वॉयस इनपुट शुरू नहीं हो सका। कृपया पुनः प्रयास करें।'
+          : 'Could not start voice input. Please try again.'
+      );
+    }
+  };
 
   // Request the citizen's current GPS coordinates without blocking form usage
   const requestUserLocation = () => {
@@ -1039,6 +1180,7 @@ const GrievanceForm = ({ onSuccessClose }) => {
 
   // Reset every field, photo preview, error message, and OTP state for a new complaint
   const handleResetForm = () => {
+    stopVoiceInput();
     cleanupRecaptcha();
     document.body.classList.remove('recaptcha-verified');
     setFormData(INITIAL_FORM_DATA);
@@ -1728,6 +1870,36 @@ const GrievanceForm = ({ onSuccessClose }) => {
                   </>
                 )}
               </button>
+              {isSpeechSupported && (
+                <button
+                  type="button"
+                  onClick={handleToggleVoiceInput}
+                  disabled={isSubmitting || isGeneratingAi}
+                  aria-pressed={isListening}
+                  title={
+                    isListening
+                      ? (isHi ? 'रिकॉर्डिंग रोकें' : 'Stop recording')
+                      : (isHi ? 'बोलकर लिखें' : 'Speak')
+                  }
+                  className={
+                    isListening
+                      ? 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-red-50 text-red-600 border border-red-200 shadow-2xs animate-pulse active:scale-95 transition-all duration-150 cursor-pointer'
+                      : 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold text-slate-700 bg-slate-100/90 border border-slate-200/80 shadow-2xs hover:bg-blue-50 hover:text-blue-700 hover:border-blue-200 active:scale-95 transition-all duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
+                  }
+                >
+                  {isListening ? (
+                    <>
+                      <MicOff className="w-3.5 h-3.5 text-red-600 shrink-0" />
+                      <span>{isHi ? 'सुन रहा हूँ...' : 'Listening...'}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Mic className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                      <span>{isHi ? 'बोलकर लिखें' : 'Speak'}</span>
+                    </>
+                  )}
+                </button>
+              )}
             </div>
             <span className="text-[11px] font-mono text-slate-400 shrink-0 ml-auto">
               {formData.description.length} {lang === 'hi' ? 'अक्षर' : 'chars'}
