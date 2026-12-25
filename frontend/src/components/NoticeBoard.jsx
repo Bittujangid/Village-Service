@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Megaphone, ChevronLeft, ChevronRight, Share2, Sparkles, BellRing } from 'lucide-react';
 import { getNotices } from '../api/notices';
 import { useLang } from '../context/LanguageContext';
@@ -160,9 +160,42 @@ const NoticeBoard = () => {
   const [notices, setNotices] = useState(() => getInitialNotices());
   const [currentIndex, setCurrentIndex] = useState(0);
   const [loading, setLoading] = useState(false);
-  const [slideDirection, setSlideDirection] = useState('right');
-  const [isTransitioning, setIsTransitioning] = useState(false);
+  const [slideDirection, setSlideDirection] = useState('next');
+  const [slidePhase, setSlidePhase] = useState('idle'); // 'idle' | 'exit' | 'enter'
   const [isExpanded, setIsExpanded] = useState(false);
+  const transitionTimerRef = useRef(null);
+  const rafRef = useRef(null);
+
+  // Clean up any pending slide animation timers on unmount
+  useEffect(() => {
+    return () => {
+      if (transitionTimerRef.current) clearTimeout(transitionTimerRef.current);
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    };
+  }, []);
+
+  // Trigger a lightweight directional slide + fade when switching notices
+  const switchNotice = useCallback((direction) => {
+    if (notices.length <= 1 || slidePhase !== 'idle') return;
+    setSlideDirection(direction);
+    setSlidePhase('exit');
+
+    transitionTimerRef.current = setTimeout(() => {
+      setCurrentIndex((prev) =>
+        direction === 'next'
+          ? (prev + 1) % notices.length
+          : (prev - 1 + notices.length) % notices.length
+      );
+      setSlidePhase('enter');
+
+      // Wait one paint frame so the browser applies the entry offset before transitioning to center
+      rafRef.current = requestAnimationFrame(() => {
+        rafRef.current = requestAnimationFrame(() => {
+          setSlidePhase('idle');
+        });
+      });
+    }, 150);
+  }, [notices.length, slidePhase]);
 
   // Stale-While-Revalidate: fetch fresh notices asynchronously
   useEffect(() => {
@@ -218,10 +251,10 @@ const NoticeBoard = () => {
   useEffect(() => {
     if (notices.length <= 1 || isExpanded) return;
     const interval = setInterval(() => {
-      setCurrentIndex((prev) => (prev + 1) % notices.length);
+      switchNotice('next');
     }, 8000);
     return () => clearInterval(interval);
-  }, [notices.length, isExpanded]);
+  }, [notices.length, isExpanded, switchNotice]);
 
   if (loading) {
     return (
@@ -279,23 +312,22 @@ const NoticeBoard = () => {
     activeNotice?.priority === 'अति आवश्यक'
   );
 
-  const handleNext = () => {
-    setSlideDirection('right');
-    setIsTransitioning(true);
-    setTimeout(() => {
-      setCurrentIndex((prev) => (prev + 1) % notices.length);
-      setIsTransitioning(false);
-    }, 120);
-  };
+  const handleNext = () => switchNotice('next');
+  const handlePrev = () => switchNotice('prev');
 
-  const handlePrev = () => {
-    setSlideDirection('left');
-    setIsTransitioning(true);
-    setTimeout(() => {
-      setCurrentIndex((prev) => (prev - 1 + notices.length) % notices.length);
-      setIsTransitioning(false);
-    }, 120);
-  };
+  const canExpand = description.length > 55 || title.length > 35;
+
+  // Directional transform + opacity classes (GPU-only properties for smooth 60fps transitions)
+  let slideClasses = 'translate-x-0 opacity-100 transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]';
+  if (slidePhase === 'exit') {
+    slideClasses = slideDirection === 'next'
+      ? '-translate-x-3 opacity-0 transition-[opacity,transform] duration-150 ease-in'
+      : 'translate-x-3 opacity-0 transition-[opacity,transform] duration-150 ease-in';
+  } else if (slidePhase === 'enter') {
+    slideClasses = slideDirection === 'next'
+      ? 'translate-x-3 opacity-0 transition-none'
+      : '-translate-x-3 opacity-0 transition-none';
+  }
 
   const portalUrl = typeof window !== 'undefined' ? window.location.origin : 'https://gramseva.in';
   const priorityText = isHighPriority
@@ -372,7 +404,7 @@ ${description}
 
   return (
     <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-2.5 sm:pt-3 pb-1">
-      <div className={`bg-white border border-slate-200/80 border-l-4 ${
+      <div className={`overflow-x-hidden bg-white border border-slate-200/80 border-l-4 ${
         isHighPriority ? 'border-l-rose-500' : 'border-l-blue-600'
       } shadow-sm hover:shadow-md transition-shadow duration-200 rounded-2xl p-3 sm:px-4 sm:py-3 flex flex-col gap-1.5`}>
 
@@ -430,13 +462,11 @@ ${description}
           )}
         </div>
 
-        {/* Notice Title & 1-Line Clamped Description (Lightweight Opacity Fade) */}
-        <div
-          className={`min-w-0 transition-opacity duration-200 ease-out ${
-            isTransitioning ? 'opacity-0' : 'opacity-100'
-          }`}
-        >
-          <h2 className="text-sm sm:text-[15px] font-semibold text-slate-900 truncate leading-snug">
+        {/* Notice Title & 1-Line Clamped Description (Directional Slide + Fade) */}
+        <div className={`min-w-0 will-change-transform ${slideClasses}`}>
+          <h2 className={`text-sm sm:text-[15px] font-semibold text-slate-900 leading-snug ${
+            isExpanded ? 'whitespace-normal break-words' : 'truncate'
+          }`}>
             {title}
           </h2>
           <p className={`mt-0.5 text-xs sm:text-sm text-slate-600 leading-relaxed break-words ${
@@ -446,9 +476,9 @@ ${description}
           </p>
         </div>
 
-        {/* Bottom Action Row: Read More (Left) & Compact WhatsApp Pill (Right) */}
+        {/* Bottom Action Row: Read More / Show Less (Left) & Compact WhatsApp Pill (Right) */}
         <div className="flex items-center justify-between gap-2 mt-2">
-          {description.length > 55 ? (
+          {canExpand ? (
             <button
               type="button"
               onClick={() => setIsExpanded((prev) => !prev)}
