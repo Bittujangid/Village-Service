@@ -169,7 +169,7 @@ const HeroSection = ({ onOpenGrievance, onOpenTrack }) => {
           <button
             type="button"
             onClick={onOpenGrievance}
-            className="group w-full sm:w-auto sm:whitespace-nowrap px-7 py-3.5 rounded-xl font-semibold text-xs sm:text-sm bg-gradient-to-r from-blue-800 to-indigo-700 text-white shadow-md hover:shadow-lg hover:-translate-y-0.5 active:scale-[0.98] transition-all duration-200 select-none touch-manipulation flex items-center justify-center gap-2 focus:outline-none focus:ring-4 focus:ring-blue-800/30 cursor-pointer"
+            className="group w-full sm:w-auto bg-[#1b406c] hover:bg-[#163459] text-white font-semibold rounded-2xl px-7 py-3.5 border border-indigo-400/50 shadow-[0_0_16px_rgba(99,102,241,0.45)] hover:shadow-[0_0_24px_rgba(99,102,241,0.65)] hover:-translate-y-0.5 transition-all duration-200 sm:whitespace-nowrap text-xs sm:text-sm active:scale-[0.98] select-none touch-manipulation flex items-center justify-center gap-2 focus:outline-none focus:ring-4 focus:ring-blue-800/30 cursor-pointer"
           >
             <FilePlus2 className="w-4 h-4 stroke-[2.2] shrink-0" />
             <span>{t.btnNewComplaint}</span>
@@ -179,7 +179,7 @@ const HeroSection = ({ onOpenGrievance, onOpenTrack }) => {
           <button
             type="button"
             onClick={onOpenTrack}
-            className="group w-full sm:w-auto sm:whitespace-nowrap px-7 py-3.5 rounded-xl font-semibold text-xs sm:text-sm bg-white border border-slate-200/90 hover:border-blue-300 hover:bg-blue-50/40 text-slate-800 shadow-sm hover:-translate-y-0.5 active:scale-[0.98] transition-all duration-200 select-none touch-manipulation flex items-center justify-center gap-2 focus:outline-none focus:ring-4 focus:ring-slate-200 cursor-pointer"
+            className="group w-full sm:w-auto bg-white hover:bg-indigo-50/40 text-slate-800 font-semibold rounded-2xl px-7 py-3.5 border border-indigo-300/70 shadow-[0_0_14px_rgba(99,102,241,0.18)] hover:shadow-[0_0_20px_rgba(99,102,241,0.32)] hover:-translate-y-0.5 transition-all duration-200 sm:whitespace-nowrap text-xs sm:text-sm active:scale-[0.98] select-none touch-manipulation flex items-center justify-center gap-2 focus:outline-none focus:ring-4 focus:ring-slate-200 cursor-pointer"
           >
             <SearchCheck className="w-4 h-4 stroke-[2.2] text-slate-700 shrink-0" />
             <span>{t.btnTrackStatus}</span>
