@@ -179,9 +179,9 @@ const HeroSection = ({ onOpenGrievance, onOpenTrack }) => {
           <button
             type="button"
             onClick={onOpenTrack}
-            className="group w-full sm:w-auto bg-white hover:bg-indigo-50/40 text-slate-800 font-semibold rounded-2xl px-7 py-3.5 border border-indigo-300/70 shadow-[0_0_14px_rgba(99,102,241,0.18)] hover:shadow-[0_0_20px_rgba(99,102,241,0.32)] hover:-translate-y-0.5 transition-all duration-200 sm:whitespace-nowrap text-xs sm:text-sm active:scale-[0.98] select-none touch-manipulation flex items-center justify-center gap-2 focus:outline-none focus:ring-4 focus:ring-slate-200 cursor-pointer"
+            className="group w-full sm:w-auto bg-gradient-to-b from-white via-white to-[#f4f2ff] hover:from-white hover:to-[#eae6ff] text-[#150929] font-bold rounded-2xl px-8 py-3.5 border border-[#6d5ce7]/55 hover:border-[#5b4dd6]/85 shadow-[0_4px_16px_-2px_rgba(99,102,241,0.36),0_0_6px_rgba(124,58,237,0.22),inset_0_-1px_0_rgba(99,102,241,0.3)] hover:shadow-[0_6px_22px_-2px_rgba(99,102,241,0.52),0_0_10px_rgba(124,58,237,0.34),inset_0_-1px_0_rgba(99,102,241,0.45)] hover:-translate-y-0.5 transition-all duration-200 sm:whitespace-nowrap text-sm active:scale-[0.98] select-none touch-manipulation flex items-center justify-center gap-2.5 focus:outline-none focus:ring-4 focus:ring-indigo-500/25 cursor-pointer"
           >
-            <SearchCheck className="w-4 h-4 stroke-[2.2] text-slate-700 shrink-0" />
+            <SearchCheck className="w-[18px] h-[18px] stroke-[2.2] text-indigo-700 group-hover:text-indigo-800 transition-colors shrink-0" />
             <span>{t.btnTrackStatus}</span>
           </button>
         </div>
