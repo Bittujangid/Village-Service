@@ -28,6 +28,15 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [imgError, setImgError] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
+
+  // Lightweight scroll listener for subtle desktop header elevation
+  useEffect(() => {
+    const handleScroll = () => setIsScrolled(window.scrollY > 10);
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
 
   // Close mobile drawer on route change
   useEffect(() => {
@@ -61,112 +70,192 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
     }, 400);
   };
 
+  const handleNoticesClick = () => {
+    if (location.pathname === '/') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
+      navigate('/');
+    }
+  };
+
+  const handleTrackClick = () => {
+    if (onOpenTrack) {
+      onOpenTrack();
+    } else {
+      navigate('/');
+    }
+  };
+
   return (
     <>
-      <header className="sticky top-0 z-40 bg-white/80 backdrop-blur-md border-b border-slate-200/60 shadow-sm w-full transition-all">
+      <header
+        className={`sticky top-0 z-40 w-full bg-white/80 backdrop-blur-md border-b border-slate-200/60 shadow-sm sm:bg-white sm:backdrop-blur-none sm:border-slate-200/80 transition-shadow duration-200 ${
+          isScrolled ? 'sm:shadow-md sm:shadow-slate-900/5' : 'sm:shadow-sm'
+        }`}
+      >
+        {/* Top Civic Accent Bar (desktop/tablet) */}
+        <div
+          className="hidden sm:block h-[3px] w-full bg-gradient-to-r from-[#0F172A] via-[#1E293B] to-indigo-600"
+          aria-hidden="true"
+        />
+
         <div className="w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between gap-2 py-2">
+          <div className="flex items-center justify-between gap-2 lg:gap-4 py-2 sm:py-2.5">
 
             {/* Left Brand: Sarpanch Circular Photo (with Emblem fallback) + Title */}
             <Link
               to="/"
-              className="flex items-center gap-2.5 sm:gap-3 group focus:outline-none focus:ring-2 focus:ring-blue-900/30 rounded-xl p-1 min-w-0"
+              className="flex items-center gap-2.5 sm:gap-3 group focus:outline-none focus:ring-2 focus:ring-indigo-500/30 rounded-xl p-1 min-w-0"
               aria-label={t.navTitle}
             >
-              {imgError ? (
-                <div className="relative flex items-center justify-center w-10 h-10 sm:w-12 sm:h-12 shrink-0 rounded-full border-2 border-blue-200 bg-gradient-to-br from-blue-50 to-indigo-50/80 shadow-sm group-hover:scale-105 transition-all duration-200">
-                  <svg viewBox="0 0 100 100" className="w-6 h-6 sm:w-7 sm:h-7 text-blue-900" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                    <circle cx="50" cy="50" r="45" stroke="currentColor" strokeWidth="4" />
-                    <circle cx="50" cy="50" r="41" stroke="currentColor" strokeWidth="1.5" />
-                    <circle cx="50" cy="50" r="10" stroke="currentColor" strokeWidth="4" fill="currentColor" />
-                    {Array.from({ length: 24 }).map((_, i) => (
-                      <line key={i} x1="50" y1="50"
-                        x2={50 + 40 * Math.cos((i * 15 * Math.PI) / 180)}
-                        y2={50 + 40 * Math.sin((i * 15 * Math.PI) / 180)}
-                        stroke="currentColor" strokeWidth="2" strokeLinecap="round"
-                      />
-                    ))}
-                  </svg>
-                </div>
-              ) : (
-                <img
-                  src="/sarpanch.png"
-                  alt={lang === 'hi' ? 'श्री लखन गुर्जर (सरपंच)' : 'Shree Lakhan Gurjar (Sarpanch)'}
-                  onError={() => setImgError(true)}
-                  className="w-10 h-10 sm:w-12 sm:h-12 shrink-0 rounded-full object-cover object-[center_20%] border-2 border-blue-200 shadow-sm bg-slate-100 group-hover:scale-105 transition-transform duration-200"
-                />
-              )}
+              <div className="shrink-0 rounded-full sm:p-[2px] sm:border sm:border-indigo-200 sm:bg-white sm:shadow-sm">
+                {imgError ? (
+                  <div className="relative flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 shrink-0 rounded-full border-2 border-blue-200 sm:border-0 sm:ring-2 sm:ring-white bg-gradient-to-br from-blue-50 to-indigo-50/80 shadow-sm group-hover:scale-105 transition-transform duration-200">
+                    <svg viewBox="0 0 100 100" className="w-6 h-6 text-blue-900" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                      <circle cx="50" cy="50" r="45" stroke="currentColor" strokeWidth="4" />
+                      <circle cx="50" cy="50" r="41" stroke="currentColor" strokeWidth="1.5" />
+                      <circle cx="50" cy="50" r="10" stroke="currentColor" strokeWidth="4" fill="currentColor" />
+                      {Array.from({ length: 24 }).map((_, i) => (
+                        <line key={i} x1="50" y1="50"
+                          x2={50 + 40 * Math.cos((i * 15 * Math.PI) / 180)}
+                          y2={50 + 40 * Math.sin((i * 15 * Math.PI) / 180)}
+                          stroke="currentColor" strokeWidth="2" strokeLinecap="round"
+                        />
+                      ))}
+                    </svg>
+                  </div>
+                ) : (
+                  <img
+                    src="/sarpanch.png"
+                    alt={lang === 'hi' ? 'श्री लखन गुर्जर (सरपंच)' : 'Shree Lakhan Gurjar (Sarpanch)'}
+                    onError={() => setImgError(true)}
+                    className="w-10 h-10 sm:w-11 sm:h-11 shrink-0 rounded-full object-cover object-[center_20%] border-2 border-blue-200 sm:border-0 sm:ring-2 sm:ring-white shadow-sm bg-slate-100 group-hover:scale-105 transition-transform duration-200"
+                  />
+                )}
+              </div>
 
               <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-[15px] sm:text-lg lg:text-xl font-bold leading-tight text-blue-900 tracking-tight group-hover:text-blue-950 transition-colors truncate">
+                <div className="flex items-center gap-2">
+                  <span className="text-[15px] sm:text-lg font-bold leading-tight text-blue-900 sm:text-[#0F172A] tracking-tight group-hover:text-blue-950 sm:group-hover:text-indigo-900 transition-colors truncate">
                     {t.navTitle}
                   </span>
-                  <span className="hidden sm:inline-flex px-1.5 py-0.2 rounded text-[10px] font-bold bg-blue-50 text-blue-800 border border-blue-200/80 shrink-0">
-                    Gov
+                  <span className="hidden md:inline-flex items-center px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-[10px] font-bold tracking-wider uppercase shrink-0">
+                    {lang === 'hi' ? 'आधिकारिक' : 'OFFICIAL'}
                   </span>
                 </div>
-                <p className="hidden md:block text-[11px] leading-tight font-medium text-slate-500 tracking-wide truncate">
-                  {t.navSubtitle}
-                </p>
-                <p className="text-[11px] sm:text-xs leading-tight text-slate-600 font-medium max-[339px]:truncate">
+                {/* Mobile subtitle (unchanged) */}
+                <p className="sm:hidden text-[11px] leading-tight text-slate-600 font-medium max-[339px]:truncate">
                   {lang === 'hi' ? 'श्री लखन गुर्जर (सरपंच)' : 'Shree Lakhan Gurjar (Sarpanch)'}
+                </p>
+                {/* Desktop 2-line hierarchy */}
+                <p className="hidden sm:block text-xs text-slate-600 font-medium leading-tight mt-0.5 truncate">
+                  {lang === 'hi'
+                    ? 'ई-शासन पोर्टल • श्री लखन गुर्जर (सरपंच)'
+                    : 'e-Governance Portal • Shree Lakhan Gurjar (Sarpanch)'}
                 </p>
               </div>
             </Link>
 
-            {/* Desktop Actions (>= md) */}
-            <div className="hidden md:flex items-center gap-2 lg:gap-3 shrink-0">
-              {/* Refresh Utility Button */}
+            {/* Center Quick Links (Desktop only: >= lg) */}
+            <nav
+              className="hidden lg:flex items-center gap-6 shrink-0"
+              aria-label={lang === 'hi' ? 'मुख्य नेविगेशन' : 'Primary navigation'}
+            >
               <button
                 type="button"
-                onClick={handleRefresh}
-                disabled={isRefreshing}
-                className="p-2 bg-transparent hover:bg-slate-100/80 border border-slate-300/80 text-slate-700 rounded-full transition-all duration-150 active:scale-95 select-none touch-manipulation focus:outline-none focus:ring-2 focus:ring-blue-900/30 cursor-pointer"
-                title={lang === 'hi' ? 'पोर्टल रीफ्रेश करें' : 'Refresh portal'}
-                aria-label="Refresh Portal"
+                onClick={handleNoticesClick}
+                className="text-sm font-medium text-slate-700 hover:text-indigo-700 hover:underline underline-offset-4 decoration-indigo-500/70 transition-colors whitespace-nowrap cursor-pointer"
               >
-                <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
+                {lang === 'hi' ? 'सूचनाएं' : 'Notices'}
               </button>
+              <button
+                type="button"
+                onClick={handleTrackClick}
+                className="text-sm font-medium text-slate-700 hover:text-indigo-700 hover:underline underline-offset-4 decoration-indigo-500/70 transition-colors whitespace-nowrap cursor-pointer"
+              >
+                {lang === 'hi' ? 'स्थिति जांचें' : 'Track Status'}
+              </button>
+              <a
+                href={location.pathname === '/' ? '#directory' : '/#directory'}
+                className="text-sm font-medium text-slate-700 hover:text-indigo-700 hover:underline underline-offset-4 decoration-indigo-500/70 transition-colors whitespace-nowrap"
+              >
+                {lang === 'hi' ? 'जनप्रतिनिधि' : 'Representatives'}
+              </a>
+            </nav>
 
-              {/* Language Switcher */}
-              <button
-                type="button"
-                onClick={toggleLang}
-                className="bg-transparent hover:bg-slate-100/80 border border-slate-300/80 text-slate-700 px-3 py-1.5 rounded-full text-xs font-bold transition-all duration-150 active:scale-95 select-none touch-manipulation flex items-center gap-1.5 focus:outline-none focus:ring-2 focus:ring-blue-900/30 cursor-pointer"
-                title={lang === 'hi' ? 'Switch to English' : 'हिंदी में देखें'}
-                aria-label="Toggle language"
-              >
-                <Languages className="w-3.5 h-3.5 text-blue-900" />
-                <span>{lang === 'hi' ? 'English' : 'हिंदी'}</span>
-              </button>
+            {/* Desktop Actions (>= md) */}
+            <div className="hidden md:flex items-center gap-2.5 shrink-0">
+              {/* Grouped Secondary Utility Capsule: Refresh + Language */}
+              <div className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white p-1 shadow-xs">
+                <button
+                  type="button"
+                  onClick={handleRefresh}
+                  disabled={isRefreshing}
+                  className="p-1.5 rounded-full hover:bg-slate-100 text-slate-600 transition-colors duration-150 active:scale-95 select-none touch-manipulation focus:outline-none focus:ring-2 focus:ring-indigo-500/30 cursor-pointer disabled:opacity-50"
+                  title={lang === 'hi' ? 'पोर्टल रीफ्रेश करें' : 'Refresh portal'}
+                  aria-label="Refresh Portal"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
+                </button>
+
+                <span className="h-4 w-px bg-slate-200 mx-0.5" aria-hidden="true" />
+
+                <div className="inline-flex items-center gap-0.5" role="group" aria-label="Language switcher">
+                  <button
+                    type="button"
+                    onClick={() => { if (lang !== 'hi') toggleLang(); }}
+                    className={`rounded-full px-2.5 py-1 text-xs transition-colors duration-150 cursor-pointer whitespace-nowrap ${
+                      lang === 'hi'
+                        ? 'bg-indigo-50 text-indigo-700 font-semibold'
+                        : 'text-slate-500 hover:text-slate-800 font-medium'
+                    }`}
+                    aria-pressed={lang === 'hi'}
+                  >
+                    हिंदी
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { if (lang !== 'en') toggleLang(); }}
+                    className={`rounded-full px-2.5 py-1 text-xs transition-colors duration-150 cursor-pointer whitespace-nowrap ${
+                      lang === 'en'
+                        ? 'bg-indigo-50 text-indigo-700 font-semibold'
+                        : 'text-slate-500 hover:text-slate-800 font-medium'
+                    }`}
+                    aria-pressed={lang === 'en'}
+                  >
+                    EN
+                  </button>
+                </div>
+              </div>
 
               {/* Admin Actions */}
               {isAuthenticated ? (
                 <div className="flex items-center gap-2">
                   <Link
                     to="/admin/dashboard"
-                    className="bg-blue-900 hover:bg-blue-950 text-white font-bold text-xs sm:text-sm px-4 py-1.5 rounded-full shadow-2xs transition-all duration-150 active:scale-95 select-none touch-manipulation flex items-center gap-1.5 focus:outline-none focus:ring-2 focus:ring-blue-900/40"
+                    className="group bg-[#0F172A] hover:bg-[#1E293B] text-white border border-slate-700/60 rounded-full px-4 py-2 text-sm font-semibold shadow-sm hover:-translate-y-0.5 active:scale-[0.98] transition-[transform,background-color,box-shadow] duration-200 inline-flex items-center gap-1.5 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-slate-900/30"
                   >
-                    <LayoutDashboard className="w-4 h-4 text-blue-200" />
+                    <LayoutDashboard className="w-3.5 h-3.5 text-blue-300 shrink-0" />
                     <span>{t.adminDashboard}</span>
+                    <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-white group-hover:translate-x-0.5 transition-[color,transform] duration-200 shrink-0" />
                   </Link>
                   <button
                     type="button"
                     onClick={handleLogout}
-                    className="bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 text-xs sm:text-sm font-bold px-3.5 py-1.5 rounded-full transition-all duration-150 active:scale-95 select-none touch-manipulation flex items-center gap-1 cursor-pointer"
+                    className="bg-white hover:bg-rose-50 border border-rose-200/90 hover:border-rose-300 text-rose-600 text-xs font-semibold px-3.5 py-2 rounded-full transition-colors duration-150 active:scale-[0.98] select-none touch-manipulation inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
                   >
-                    <LogOut className="w-3.5 h-3.5" />
+                    <LogOut className="w-3.5 h-3.5 shrink-0" />
                     <span>{t.logout}</span>
                   </button>
                 </div>
               ) : (
                 <Link
                   to="/admin/login"
-                  className="bg-blue-900 hover:bg-blue-950 text-white font-bold text-xs sm:text-sm px-4 py-1.5 rounded-full shadow-2xs transition-all duration-150 active:scale-95 select-none touch-manipulation flex items-center gap-1.5 focus:outline-none focus:ring-2 focus:ring-blue-900/40"
+                  className="group bg-[#0F172A] hover:bg-[#1E293B] text-white border border-slate-700/60 rounded-full px-4 py-2 text-sm font-semibold shadow-sm hover:-translate-y-0.5 active:scale-[0.98] transition-[transform,background-color,box-shadow] duration-200 inline-flex items-center gap-1.5 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-slate-900/30"
                 >
-                  <Lock className="w-3.5 h-3.5 text-blue-200" />
+                  <Lock className="w-3.5 h-3.5 text-blue-300 shrink-0" />
                   <span>{t.adminLogin}</span>
+                  <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-white group-hover:translate-x-0.5 transition-[color,transform] duration-200 shrink-0" />
                 </Link>
               )}
             </div>
