@@ -227,11 +227,11 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
           }`}
         >
           <div className="flex flex-col h-full">
-            {/* Dynamic Bilingual Gradient Header */}
-            <div className="bg-gradient-to-br from-blue-900 via-blue-800 to-indigo-800 text-white p-5 shrink-0">
+            {/* Dynamic Bilingual Charcoal Navy Header */}
+            <div className="bg-[#0F172A] text-white border-b border-slate-800 p-5 shrink-0">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
+                  <div className="w-10 h-10 rounded-xl bg-slate-800/90 border border-slate-700/80 text-white flex items-center justify-center shrink-0">
                     <ShieldCheck className="w-5 h-5 text-white" />
                   </div>
                   <div className="min-w-0">
@@ -246,7 +246,7 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="bg-white/15 hover:bg-white/25 text-white rounded-full p-2 transition-colors shrink-0 cursor-pointer"
+                  className="bg-transparent hover:bg-slate-800 text-slate-200 rounded-full p-2 transition-colors shrink-0 cursor-pointer"
                   aria-label="Close menu"
                 >
                   <X className="w-4 h-4" />
