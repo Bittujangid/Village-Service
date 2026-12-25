@@ -35,7 +35,7 @@ export default {
         },
       },
       fontFamily: {
-        devanagari: ['"Noto Sans Devanagari"', 'system-ui', 'sans-serif'],
+        devanagari: ['Inter', '"Noto Sans Devanagari"', 'system-ui', 'sans-serif'],
       },
       keyframes: {
         fadeIn: {
