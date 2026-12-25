@@ -372,9 +372,9 @@ ${description}
 
   return (
     <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-2.5 sm:pt-3 pb-1">
-      <div className={`bg-white/90 backdrop-blur-sm border border-slate-200/80 border-l-4 ${
+      <div className={`bg-white border border-slate-200/80 border-l-4 ${
         isHighPriority ? 'border-l-rose-500' : 'border-l-blue-600'
-      } shadow-sm hover:shadow-md transition-all duration-300 rounded-2xl p-3.5 sm:px-5 sm:py-3.5 flex flex-col gap-2`}>
+      } shadow-sm hover:shadow-md transition-shadow duration-200 rounded-2xl p-3 sm:px-4 sm:py-3 flex flex-col gap-1.5`}>
 
         {/* Top Row: Compact Status Dot + Label + Category on Left, Pagination Pill on Right */}
         <div className="flex items-center justify-between gap-2 w-full">
@@ -408,7 +408,7 @@ ${description}
               <button
                 type="button"
                 onClick={handlePrev}
-                className="p-1 hover:bg-white rounded-full text-slate-500 hover:text-slate-800 transition-all duration-150 active:scale-90 select-none touch-manipulation cursor-pointer"
+                className="p-1 hover:bg-white rounded-full text-slate-500 hover:text-slate-800 transition-colors duration-150 active:scale-90 select-none touch-manipulation cursor-pointer"
                 aria-label={t.prevNotice}
                 title={t.prevNotice}
               >
@@ -420,7 +420,7 @@ ${description}
               <button
                 type="button"
                 onClick={handleNext}
-                className="p-1 hover:bg-white rounded-full text-slate-500 hover:text-slate-800 transition-all duration-150 active:scale-90 select-none touch-manipulation cursor-pointer"
+                className="p-1 hover:bg-white rounded-full text-slate-500 hover:text-slate-800 transition-colors duration-150 active:scale-90 select-none touch-manipulation cursor-pointer"
                 aria-label={t.nextNotice}
                 title={t.nextNotice}
               >
@@ -430,63 +430,56 @@ ${description}
           )}
         </div>
 
-        {/* Content & Compact WhatsApp Pill Row */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-4">
-          {/* Notice Info: Title, Clamped Description & Inline Read More Toggle */}
-          <div
-            key={activeNotice?._id || currentIndex}
-            className={`flex-1 min-w-0 animate-fadeIn transition-all duration-200 ease-out transform transform-gpu ${
-              isTransitioning
-                ? slideDirection === 'right'
-                  ? '-translate-x-2 opacity-0'
-                  : 'translate-x-2 opacity-0'
-                : 'translate-x-0 opacity-100'
-            }`}
-          >
-            <h2 className="text-sm sm:text-[15px] font-semibold text-slate-900 truncate leading-snug">
-              {title}
-            </h2>
-            <div className="mt-0.5">
-              <p className={`text-xs sm:text-sm text-slate-600 leading-relaxed break-words ${
-                isExpanded ? '' : 'line-clamp-2'
-              }`}>
-                {description}
-              </p>
-              {description.length > 100 && (
-                <button
-                  type="button"
-                  onClick={() => setIsExpanded((prev) => !prev)}
-                  className={`mt-1 text-xs font-medium cursor-pointer hover:underline focus:outline-none ${
-                    isHighPriority ? 'text-rose-600 hover:text-rose-700' : 'text-blue-600 hover:text-blue-700'
-                  }`}
-                >
-                  {isExpanded
-                    ? (isHi ? 'कम दिखाएं' : 'Show less')
-                    : (isHi ? 'पूरा पढ़ें' : 'Read more')}
-                </button>
-              )}
-            </div>
-          </div>
+        {/* Notice Title & 1-Line Clamped Description (Lightweight Opacity Fade) */}
+        <div
+          className={`min-w-0 transition-opacity duration-200 ease-out ${
+            isTransitioning ? 'opacity-0' : 'opacity-100'
+          }`}
+        >
+          <h2 className="text-sm sm:text-[15px] font-semibold text-slate-900 truncate leading-snug">
+            {title}
+          </h2>
+          <p className={`mt-0.5 text-xs sm:text-sm text-slate-600 leading-relaxed break-words ${
+            isExpanded ? '' : 'line-clamp-1'
+          }`}>
+            {description}
+          </p>
+        </div>
 
-          {/* Sleek Compact WhatsApp Pill (Bottom-right on mobile, right-centered on desktop) */}
-          <div className="flex justify-end sm:block shrink-0">
-            <a
-              href={whatsappUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium shadow-sm transition-all duration-150 active:scale-95 select-none touch-manipulation whitespace-nowrap cursor-pointer"
-              aria-label={t.whatsappShare}
+        {/* Bottom Action Row: Read More (Left) & Compact WhatsApp Pill (Right) */}
+        <div className="flex items-center justify-between gap-2 mt-2">
+          {description.length > 55 ? (
+            <button
+              type="button"
+              onClick={() => setIsExpanded((prev) => !prev)}
+              className={`text-xs font-medium cursor-pointer hover:underline focus:outline-none whitespace-nowrap ${
+                isHighPriority ? 'text-rose-600 hover:text-rose-700' : 'text-blue-600 hover:text-blue-700'
+              }`}
             >
-              <svg
-                viewBox="0 0 24 24"
-                className="w-3.5 h-3.5 fill-current shrink-0"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
-              </svg>
-              <span>{t.whatsappShare}</span>
-            </a>
-          </div>
+              {isExpanded
+                ? (isHi ? 'कम दिखाएं' : 'Show less')
+                : (isHi ? 'पूरा पढ़ें' : 'Read more')}
+            </button>
+          ) : (
+            <span />
+          )}
+
+          <a
+            href={whatsappUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium shadow-sm transition-colors duration-150 active:scale-95 select-none touch-manipulation whitespace-nowrap cursor-pointer shrink-0"
+            aria-label={t.whatsappShare}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              className="w-3.5 h-3.5 fill-current shrink-0"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
+            </svg>
+            <span>{t.whatsappShare}</span>
+          </a>
         </div>
 
       </div>
