@@ -366,31 +366,31 @@ ${description}
 
   return (
     <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-2.5 sm:pt-3 pb-1">
-      <div className={`rounded-2xl p-4 shadow-xs flex flex-col gap-2.5 sm:gap-3 border ${
+      <div className={`rounded-xl p-3 sm:px-4 sm:py-3 shadow-sm flex flex-col gap-2 border ${
         isHighPriority
-          ? 'bg-rose-50/70 border-rose-200 border-l-4 border-l-rose-500'
-          : 'bg-sky-50/70 border-sky-200 border-l-4 border-l-blue-600'
+          ? 'border-rose-200/70 border-l-4 border-l-rose-500 bg-rose-50/40'
+          : 'border-sky-200/70 border-l-4 border-l-blue-600 bg-sky-50/40'
       }`}>
         
         {/* Top: Badges on Left & Counter + Navigation Arrows on Top-Right */}
         <div className="flex items-center justify-between gap-2 w-full">
           <div className="flex items-center gap-2 min-w-0">
             {isHighPriority ? (
-              <div className="relative w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-rose-100 text-rose-600 flex items-center justify-center shrink-0 border border-rose-200">
+              <div className="relative w-7 h-7 rounded-lg bg-rose-100 text-rose-600 flex items-center justify-center shrink-0 border border-rose-200">
                 <span className="absolute -top-1 -right-1 flex h-2 w-2">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-rose-600"></span>
                 </span>
-                <BellRing className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-rose-600" />
+                <BellRing className="w-3.5 h-3.5 text-rose-600" />
               </div>
             ) : (
-              <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center shrink-0 border border-blue-200">
-                <BellRing className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-blue-600" />
+              <div className="w-7 h-7 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center shrink-0 border border-blue-200">
+                <BellRing className="w-3.5 h-3.5 text-blue-600" />
               </div>
             )}
 
             <div className="flex flex-wrap items-center gap-1 sm:gap-1.5 min-w-0">
-              <span className={`inline-flex items-center text-xs font-medium px-2.5 py-0.5 rounded-md uppercase tracking-wider text-white ${
+              <span className={`inline-flex items-center text-[11px] sm:text-xs font-medium px-2 py-0.5 rounded-md uppercase tracking-wider text-white ${
                 isHighPriority
                   ? 'bg-rose-600'
                   : 'bg-blue-600'
@@ -414,7 +414,7 @@ ${description}
                 )}
               </span>
               {category && (
-                <span className={`px-2 py-0.5 rounded-md text-xs font-medium truncate border ${
+                <span className={`px-2 py-0.5 rounded-md text-[11px] sm:text-xs font-medium truncate border ${
                   isHighPriority
                     ? 'bg-rose-100 text-rose-800 border-rose-200'
                     : 'bg-sky-100 text-sky-800 border-sky-200'
@@ -428,7 +428,7 @@ ${description}
           {/* Top-Right: Pagination counter & Previous / Next navigation arrows */}
           {notices.length > 1 && (
             <div className="flex items-center gap-1.5 shrink-0">
-              <span className="text-[11px] sm:text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+              <span className="text-[11px] sm:text-xs font-semibold px-2 py-0.5 rounded-full bg-white/90 text-slate-700 border border-slate-200">
                 {currentIndex + 1} / {notices.length}
               </span>
               <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 shadow-2xs">
@@ -455,42 +455,45 @@ ${description}
           )}
         </div>
 
-        {/* Notice Info: Title & Description with Smooth Slide-Fade Transition */}
-        <div
-          className={`min-w-0 transition-all duration-200 ease-out transform transform-gpu ${
-            isTransitioning
-              ? slideDirection === 'right'
-                ? '-translate-x-2 opacity-0'
-                : 'translate-x-2 opacity-0'
-              : 'translate-x-0 opacity-100'
-          }`}
-        >
-          <h2 className="text-xs sm:text-sm md:text-base font-bold text-slate-900 tracking-tight leading-snug break-words">
-            {title}
-          </h2>
-          <p className="text-[11px] sm:text-xs text-slate-600 line-clamp-2 sm:line-clamp-3 mt-1 leading-relaxed break-words">
-            {description}
-          </p>
-        </div>
-
-        {/* Bottom: WhatsApp Action Button (Full-width on mobile, auto/compact on desktop) */}
-        <div className="pt-1 flex justify-start sm:justify-start">
-          <a
-            href={whatsappUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 transition-transform duration-150 active:scale-[0.98] select-none touch-manipulation text-white font-medium text-xs shadow-xs cursor-pointer"
-            aria-label={t.whatsappShare}
+        {/* Content & Right-Aligned WhatsApp Action Row */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-4">
+          {/* Notice Info: Title & Description with Smooth Slide-Fade Transition */}
+          <div
+            className={`flex-1 min-w-0 transition-all duration-200 ease-out transform transform-gpu ${
+              isTransitioning
+                ? slideDirection === 'right'
+                  ? '-translate-x-2 opacity-0'
+                  : 'translate-x-2 opacity-0'
+                : 'translate-x-0 opacity-100'
+            }`}
           >
-            <svg
-              viewBox="0 0 24 24"
-              className="w-4 h-4 fill-current shrink-0"
-              xmlns="http://www.w3.org/2000/svg"
+            <h2 className="text-xs sm:text-sm md:text-base font-bold text-slate-900 tracking-tight leading-snug break-words">
+              {title}
+            </h2>
+            <p className="text-[11px] sm:text-xs text-slate-600 line-clamp-2 mt-0.5 leading-relaxed break-words">
+              {description}
+            </p>
+          </div>
+
+          {/* WhatsApp Action Button (Full-width compact row on mobile, right-aligned on desktop) */}
+          <div className="shrink-0">
+            <a
+              href={whatsappUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="w-full sm:w-auto whitespace-nowrap inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 transition-all duration-150 active:scale-[0.98] select-none touch-manipulation text-white font-medium text-xs shadow-xs cursor-pointer"
+              aria-label={t.whatsappShare}
             >
-              <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
-            </svg>
-            <span>{t.whatsappShare}</span>
-          </a>
+              <svg
+                viewBox="0 0 24 24"
+                className="w-4 h-4 fill-current shrink-0"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
+              </svg>
+              <span>{t.whatsappShare}</span>
+            </a>
+          </div>
         </div>
 
       </div>

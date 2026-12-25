@@ -114,7 +114,7 @@ const HeroSection = ({ onOpenGrievance, onOpenTrack }) => {
     : animatedResolved > 0 ? `${animatedResolved}+` : '0';
 
   return (
-    <section className="relative overflow-hidden bg-gradient-to-b from-slate-50 via-white to-slate-50 py-6 sm:py-12 lg:py-16 border-b border-slate-200/80">
+    <section className="relative overflow-hidden bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-blue-50/80 via-slate-50/30 to-white py-6 sm:py-10 lg:py-14 border-b border-slate-200/80">
       <div className="relative max-w-5xl mx-auto px-3 sm:px-6 lg:px-8 text-center">
         {/* Crisp Gov-Tech Pill Badge */}
         <div className="inline-flex items-center gap-2 px-3 sm:px-3.5 py-1 rounded-full bg-blue-50 border border-blue-200/90 text-blue-900 text-[10px] sm:text-xs font-bold mb-3 sm:mb-5 shadow-2xs">
@@ -125,7 +125,7 @@ const HeroSection = ({ onOpenGrievance, onOpenTrack }) => {
         {/* Dynamic Bilingual Headline */}
         <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold text-center leading-snug sm:leading-tight px-1 text-slate-900 tracking-tight">
           {t.heroTitle1} <br className="hidden sm:inline" />
-          <span className="text-blue-900">
+          <span className="bg-gradient-to-r from-blue-800 to-indigo-600 bg-clip-text text-transparent">
             {t.heroTitle2}
           </span>
         </h1>
@@ -141,21 +141,21 @@ const HeroSection = ({ onOpenGrievance, onOpenTrack }) => {
         {/* Structured Civic Feature Badges with Staggered Entrance */}
         <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 mt-3.5 sm:mt-5 text-[11px] sm:text-xs font-semibold text-slate-700">
           <span
-            className="animate-fadeUp inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-lg bg-white border border-slate-200 text-slate-800 shadow-2xs transform-gpu"
+            className="animate-fadeUp inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-lg border border-slate-200/80 bg-white/80 text-slate-800 shadow-xs hover:shadow-sm transition-shadow transform-gpu"
             style={{ animationDelay: '100ms' }}
           >
             <Zap className="w-3.5 h-3.5 text-blue-900 shrink-0" />
             <span>{t.featurePaperless}</span>
           </span>
           <span
-            className="animate-fadeUp inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-lg bg-white border border-slate-200 text-slate-800 shadow-2xs transform-gpu"
+            className="animate-fadeUp inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-lg border border-slate-200/80 bg-white/80 text-slate-800 shadow-xs hover:shadow-sm transition-shadow transform-gpu"
             style={{ animationDelay: '200ms' }}
           >
             <ShieldCheck className="w-3.5 h-3.5 text-blue-900 shrink-0" />
             <span>{t.featureDirect}</span>
           </span>
           <span
-            className="animate-fadeUp inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-lg bg-white border border-slate-200 text-slate-800 shadow-2xs transform-gpu"
+            className="animate-fadeUp inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-lg border border-slate-200/80 bg-white/80 text-slate-800 shadow-xs hover:shadow-sm transition-shadow transform-gpu"
             style={{ animationDelay: '300ms' }}
           >
             <MessageCircle className="w-3.5 h-3.5 text-blue-900 shrink-0" />
@@ -163,15 +163,15 @@ const HeroSection = ({ onOpenGrievance, onOpenTrack }) => {
           </span>
         </div>
 
-        {/* Action Buttons with Native Mobile Tap Scale Feedback */}
-        <div className="mt-6 sm:mt-8 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5 sm:gap-3.5 max-w-sm sm:max-w-md mx-auto">
+        {/* Action Buttons with Single-Line Desktop Layout & Hover Lift */}
+        <div className="mt-6 sm:mt-8 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5 sm:gap-3.5 max-w-sm sm:max-w-none mx-auto">
           {/* Button 1: File Grievance */}
           <button
             type="button"
             onClick={onOpenGrievance}
-            className="group w-full sm:w-auto flex-1 h-11 sm:h-12 px-5 py-2.5 rounded-xl bg-blue-900 hover:bg-blue-950 transition-transform duration-150 active:scale-[0.98] select-none touch-manipulation text-white font-bold text-xs sm:text-sm shadow-xs flex items-center justify-center gap-2 focus:outline-none focus:ring-4 focus:ring-blue-900/30 cursor-pointer"
+            className="group w-full sm:w-auto sm:whitespace-nowrap px-7 py-3.5 rounded-xl font-semibold text-xs sm:text-sm bg-gradient-to-r from-blue-800 to-indigo-700 text-white shadow-md hover:shadow-lg hover:-translate-y-0.5 active:scale-[0.98] transition-all duration-200 select-none touch-manipulation flex items-center justify-center gap-2 focus:outline-none focus:ring-4 focus:ring-blue-800/30 cursor-pointer"
           >
-            <FilePlus2 className="w-4 h-4 sm:w-4.5 sm:h-4.5 stroke-[2.2] shrink-0" />
+            <FilePlus2 className="w-4 h-4 stroke-[2.2] shrink-0" />
             <span>{t.btnNewComplaint}</span>
           </button>
 
@@ -179,9 +179,9 @@ const HeroSection = ({ onOpenGrievance, onOpenTrack }) => {
           <button
             type="button"
             onClick={onOpenTrack}
-            className="group w-full sm:w-auto flex-1 h-11 sm:h-12 px-5 py-2.5 rounded-xl bg-white hover:bg-slate-50 transition-transform duration-150 active:scale-[0.98] select-none touch-manipulation text-slate-800 border border-slate-300 hover:border-slate-400 font-bold text-xs sm:text-sm shadow-2xs flex items-center justify-center gap-2 focus:outline-none focus:ring-4 focus:ring-slate-200 cursor-pointer"
+            className="group w-full sm:w-auto sm:whitespace-nowrap px-7 py-3.5 rounded-xl font-semibold text-xs sm:text-sm bg-white border border-slate-200/90 hover:border-blue-300 hover:bg-blue-50/40 text-slate-800 shadow-sm hover:-translate-y-0.5 active:scale-[0.98] transition-all duration-200 select-none touch-manipulation flex items-center justify-center gap-2 focus:outline-none focus:ring-4 focus:ring-slate-200 cursor-pointer"
           >
-            <SearchCheck className="w-4 h-4 sm:w-4.5 sm:h-4.5 stroke-[2.2] text-slate-700 shrink-0" />
+            <SearchCheck className="w-4 h-4 stroke-[2.2] text-slate-700 shrink-0" />
             <span>{t.btnTrackStatus}</span>
           </button>
         </div>
