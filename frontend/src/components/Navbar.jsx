@@ -355,26 +355,24 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
                   <button
                     type="button"
                     onClick={() => { if (lang !== 'hi') toggleLang(); }}
-                    className={`flex-1 py-2 px-3 text-xs rounded-full transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                    className={`flex-1 py-2 px-3 text-xs rounded-full transition-all flex items-center justify-center cursor-pointer ${
                       lang === 'hi'
                         ? 'bg-white text-blue-900 shadow-sm font-semibold'
                         : 'text-slate-600 hover:text-slate-900 font-medium'
                     }`}
                   >
-                    <span className="font-bold text-sm leading-none">अ</span>
-                    <span>हिन्दी</span>
+                    हिन्दी
                   </button>
                   <button
                     type="button"
                     onClick={() => { if (lang !== 'en') toggleLang(); }}
-                    className={`flex-1 py-2 px-3 text-xs rounded-full transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                    className={`flex-1 py-2 px-3 text-xs rounded-full transition-all flex items-center justify-center cursor-pointer ${
                       lang === 'en'
                         ? 'bg-white text-blue-900 shadow-sm font-semibold'
                         : 'text-slate-600 hover:text-slate-900 font-medium'
                     }`}
                   >
-                    <Globe className="w-3.5 h-3.5 shrink-0" />
-                    <span>English</span>
+                    English
                   </button>
                 </div>
               </div>
