@@ -13,7 +13,8 @@ import {
   ShieldCheck, 
   Users,
   ChevronRight,
-  Sparkles
+  Sparkles,
+  Globe
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useLang } from '../context/LanguageContext';
@@ -203,81 +204,98 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
         </div>
       </header>
 
-      {/* Mobile Drawer Backdrop & Slide-out Menu */}
-      {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 md:hidden flex justify-end">
-          {/* Backdrop overlay */}
-          <div
-            className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs transition-opacity animate-fadeIn"
-            onClick={() => setMobileMenuOpen(false)}
-            aria-hidden="true"
-          />
+      {/* Mobile Drawer Backdrop & Slide-out Menu (kept mounted for smooth exit animations) */}
+      <div
+        className={`fixed inset-0 z-50 md:hidden ${
+          mobileMenuOpen ? 'pointer-events-auto' : 'pointer-events-none'
+        }`}
+        aria-hidden={!mobileMenuOpen}
+      >
+        {/* Backdrop overlay */}
+        <div
+          className={`fixed inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity duration-300 ease-in-out ${
+            mobileMenuOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+          }`}
+          onClick={() => setMobileMenuOpen(false)}
+          aria-hidden="true"
+        />
 
-          {/* Drawer Panel */}
-          <div className="relative w-full max-w-xs sm:max-w-sm bg-white h-full shadow-2xl flex flex-col z-10 animate-slideLeft border-l border-slate-200">
-            {/* Drawer Header */}
-            <div className="flex items-center justify-between p-4 border-b border-slate-200">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-full border border-blue-200 bg-blue-50 flex items-center justify-center text-blue-900 shrink-0">
-                  <ShieldCheck className="w-4 h-4 text-blue-900" />
+        {/* Drawer Panel */}
+        <div
+          className={`fixed right-0 top-0 h-full w-[82%] max-w-xs bg-white shadow-2xl transform transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            mobileMenuOpen ? 'translate-x-0' : 'translate-x-full'
+          }`}
+        >
+          <div className="flex flex-col h-full">
+            {/* Dynamic Bilingual Gradient Header */}
+            <div className="bg-gradient-to-br from-blue-900 via-blue-800 to-indigo-800 text-white p-5 shrink-0">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
+                    <ShieldCheck className="w-5 h-5 text-white" />
+                  </div>
+                  <div className="min-w-0">
+                    <h2 className="text-sm font-bold text-white leading-tight truncate">
+                      {t.navTitle}
+                    </h2>
+                    <p className="text-[11px] text-blue-100/90 font-medium leading-tight mt-0.5 truncate">
+                      {t.navSubtitle}
+                    </p>
+                  </div>
                 </div>
-                <div className="min-w-0">
-                  <h2 className="text-sm font-bold text-slate-900 leading-tight truncate">ग्राम पंचायत सहरी</h2>
-                  <span className="text-[10px] text-slate-500 font-medium">ई-शासन नागरिक पोर्टल</span>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="bg-white/15 hover:bg-white/25 text-white rounded-full p-2 transition-colors shrink-0 cursor-pointer"
+                  aria-label="Close menu"
+                >
+                  <X className="w-4 h-4" />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setMobileMenuOpen(false)}
-                className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors cursor-pointer"
-                aria-label="Close menu"
-              >
-                <X className="w-5 h-5" />
-              </button>
             </div>
 
-            {/* Drawer Body */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-4">
-              
-              {/* Language Segmented Toggle */}
+            {/* Scrollable Drawer Body */}
+            <div className="flex-1 overflow-y-auto p-4 space-y-5">
+
+              {/* Compact Segmented Language Toggle */}
               <div>
-                <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
-                  भाषा चुनें / Language
+                <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2 px-1">
+                  {lang === 'hi' ? 'भाषा' : 'Language'}
                 </p>
-                <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-xl border border-slate-200/80">
+                <div className="bg-slate-100 p-1 rounded-full flex items-center gap-1">
                   <button
                     type="button"
                     onClick={() => { if (lang !== 'hi') toggleLang(); }}
-                    className={`py-2 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                    className={`flex-1 py-2 px-3 text-xs rounded-full transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                       lang === 'hi'
-                        ? 'bg-white text-blue-900 shadow-2xs font-extrabold'
-                        : 'text-slate-600 hover:text-slate-900'
+                        ? 'bg-white text-blue-900 shadow-sm font-semibold'
+                        : 'text-slate-600 hover:text-slate-900 font-medium'
                     }`}
                   >
-                    <span>🇮🇳</span>
-                    <span>हिंदी</span>
+                    <span className="font-bold text-sm leading-none">अ</span>
+                    <span>हिन्दी</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => { if (lang !== 'en') toggleLang(); }}
-                    className={`py-2 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                    className={`flex-1 py-2 px-3 text-xs rounded-full transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                       lang === 'en'
-                        ? 'bg-white text-blue-900 shadow-2xs font-extrabold'
-                        : 'text-slate-600 hover:text-slate-900'
+                        ? 'bg-white text-blue-900 shadow-sm font-semibold'
+                        : 'text-slate-600 hover:text-slate-900 font-medium'
                     }`}
                   >
-                    <span>🌐</span>
+                    <Globe className="w-3.5 h-3.5 shrink-0" />
                     <span>English</span>
                   </button>
                 </div>
               </div>
 
-              {/* Navigation Quick Links */}
+              {/* Modern Menu List */}
               <div>
-                <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+                <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2 px-1">
                   {lang === 'hi' ? 'नागरिक सेवाएं' : 'Citizen Services'}
                 </p>
-                <div className="space-y-1.5">
+                <div className="space-y-1">
                   {onOpenGrievance && (
                     <button
                       type="button"
@@ -285,13 +303,17 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
                         setMobileMenuOpen(false);
                         onOpenGrievance();
                       }}
-                      className="w-full flex items-center justify-between p-3 rounded-xl bg-blue-50/70 hover:bg-blue-100/70 border border-blue-200/80 text-blue-950 font-bold text-xs transition-colors cursor-pointer"
+                      className={`w-full px-3 py-2.5 rounded-xl hover:bg-slate-50 transition-all duration-300 delay-75 flex items-center justify-between text-slate-800 font-semibold text-sm cursor-pointer ${
+                        mobileMenuOpen ? 'translate-x-0 opacity-100' : 'translate-x-4 opacity-0'
+                      }`}
                     >
-                      <span className="flex items-center gap-2.5">
-                        <FilePlus2 className="w-4 h-4 text-blue-900 shrink-0" />
-                        <span>{t.btnNewComplaint}</span>
+                      <span className="flex items-center gap-3 min-w-0">
+                        <span className="w-9 h-9 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center shrink-0">
+                          <FilePlus2 className="w-4 h-4" />
+                        </span>
+                        <span className="truncate">{t.btnNewComplaint}</span>
                       </span>
-                      <ChevronRight className="w-4 h-4 text-blue-600 shrink-0" />
+                      <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
                     </button>
                   )}
 
@@ -302,11 +324,15 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
                         setMobileMenuOpen(false);
                         onOpenTrack();
                       }}
-                      className="w-full flex items-center justify-between p-3 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 font-bold text-xs transition-colors cursor-pointer"
+                      className={`w-full px-3 py-2.5 rounded-xl hover:bg-slate-50 transition-all duration-300 delay-100 flex items-center justify-between text-slate-800 font-semibold text-sm cursor-pointer ${
+                        mobileMenuOpen ? 'translate-x-0 opacity-100' : 'translate-x-4 opacity-0'
+                      }`}
                     >
-                      <span className="flex items-center gap-2.5">
-                        <SearchCheck className="w-4 h-4 text-slate-700 shrink-0" />
-                        <span>{t.btnTrackStatus}</span>
+                      <span className="flex items-center gap-3 min-w-0">
+                        <span className="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+                          <SearchCheck className="w-4 h-4" />
+                        </span>
+                        <span className="truncate">{t.btnTrackStatus}</span>
                       </span>
                       <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
                     </button>
@@ -315,11 +341,17 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
                   <a
                     href="#directory"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="w-full flex items-center justify-between p-3 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 font-semibold text-xs transition-colors"
+                    className={`w-full px-3 py-2.5 rounded-xl hover:bg-slate-50 transition-all duration-300 delay-150 flex items-center justify-between text-slate-800 font-semibold text-sm ${
+                      mobileMenuOpen ? 'translate-x-0 opacity-100' : 'translate-x-4 opacity-0'
+                    }`}
                   >
-                    <span className="flex items-center gap-2.5">
-                      <Users className="w-4 h-4 text-slate-700 shrink-0" />
-                      <span>{lang === 'hi' ? 'पंचायत प्रतिनिधि डायरेक्टरी' : 'Representatives Directory'}</span>
+                    <span className="flex items-center gap-3 min-w-0">
+                      <span className="w-9 h-9 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0">
+                        <Users className="w-4 h-4" />
+                      </span>
+                      <span className="truncate">
+                        {lang === 'hi' ? 'पंचायत प्रतिनिधि डायरेक्टरी' : 'Representatives Directory'}
+                      </span>
                     </span>
                     <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
                   </a>
@@ -330,64 +362,69 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
                       setMobileMenuOpen(false);
                       handleRefresh();
                     }}
-                    className="w-full flex items-center justify-between p-3 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 font-semibold text-xs transition-colors cursor-pointer"
+                    className={`w-full px-3 py-2.5 rounded-xl hover:bg-slate-50 transition-all duration-300 delay-200 flex items-center justify-between text-slate-800 font-semibold text-sm cursor-pointer ${
+                      mobileMenuOpen ? 'translate-x-0 opacity-100' : 'translate-x-4 opacity-0'
+                    }`}
                   >
-                    <span className="flex items-center gap-2.5">
-                      <RefreshCw className="w-4 h-4 text-slate-700 shrink-0" />
-                      <span>{lang === 'hi' ? 'डेटा रीफ्रेश करें' : 'Refresh Portal Data'}</span>
+                    <span className="flex items-center gap-3 min-w-0">
+                      <span className="w-9 h-9 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
+                        <RefreshCw className="w-4 h-4" />
+                      </span>
+                      <span className="truncate">
+                        {lang === 'hi' ? 'डेटा रीफ्रेश करें' : 'Refresh Portal Data'}
+                      </span>
                     </span>
                   </button>
                 </div>
               </div>
 
-              {/* Admin Actions in Drawer */}
-              <div className="pt-2 border-t border-slate-200">
-                <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
-                  {lang === 'hi' ? 'प्रशासनिक लॉगिन' : 'Administration'}
-                </p>
-
-                {isAuthenticated ? (
-                  <div className="space-y-2">
-                    <Link
-                      to="/admin/dashboard"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-blue-900 text-white font-bold text-xs shadow-2xs hover:bg-blue-950 transition-colors"
-                    >
-                      <LayoutDashboard className="w-4 h-4 text-blue-200" />
-                      <span>{t.adminDashboard}</span>
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={handleLogout}
-                      className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-red-50 text-red-700 border border-red-200 font-bold text-xs hover:bg-red-100 transition-colors cursor-pointer"
-                    >
-                      <LogOut className="w-4 h-4" />
-                      <span>{t.logout}</span>
-                    </button>
-                  </div>
-                ) : (
-                  <Link
-                    to="/admin/login"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-blue-900 text-white font-bold text-xs shadow-2xs hover:bg-blue-950 transition-colors"
-                  >
-                    <Lock className="w-4 h-4 text-blue-200" />
-                    <span>{t.adminLogin}</span>
-                  </Link>
-                )}
-              </div>
-
             </div>
 
-            {/* Drawer Footer */}
-            <div className="p-4 border-t border-slate-200 bg-slate-50/80 text-center">
-              <p className="text-[10px] text-slate-500 font-medium">
-                ग्राम पंचायत सहरी • डिजिटल पंचायत पहल
+            {/* Anchored Bottom Section */}
+            <div className="mt-auto pt-4 border-t border-slate-100 bg-slate-50/60 p-4 space-y-3 shrink-0">
+              <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider px-1">
+                {lang === 'hi' ? 'प्रशासन' : 'Administration'}
+              </p>
+
+              {isAuthenticated ? (
+                <div className="space-y-2">
+                  <Link
+                    to="/admin/dashboard"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-full bg-gradient-to-r from-blue-900 to-indigo-700 hover:from-blue-950 hover:to-indigo-800 text-white font-semibold text-xs shadow-sm transition-all"
+                  >
+                    <LayoutDashboard className="w-4 h-4 text-blue-200" />
+                    <span>{t.adminDashboard}</span>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-full bg-red-50 text-red-700 border border-red-200 font-semibold text-xs hover:bg-red-100 transition-colors cursor-pointer"
+                  >
+                    <LogOut className="w-4 h-4" />
+                    <span>{t.logout}</span>
+                  </button>
+                </div>
+              ) : (
+                <Link
+                  to="/admin/login"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-full bg-gradient-to-r from-blue-900 to-indigo-700 hover:from-blue-950 hover:to-indigo-800 text-white font-semibold text-xs shadow-sm transition-all"
+                >
+                  <Lock className="w-4 h-4 text-blue-200" />
+                  <span>{t.adminLogin}</span>
+                </Link>
+              )}
+
+              <p className="text-[10px] text-slate-500 font-medium text-center pt-1">
+                {lang === 'hi'
+                  ? 'ग्राम पंचायत सहरी • डिजिटल पंचायत पहल'
+                  : 'Gram Panchayat Sahari • Digital Panchayat Initiative'}
               </p>
             </div>
           </div>
         </div>
-      )}
+      </div>
     </>
   );
 };
