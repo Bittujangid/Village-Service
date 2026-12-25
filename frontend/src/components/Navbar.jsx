@@ -89,29 +89,25 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
   return (
     <>
       <header
-        className={`sticky top-0 z-40 w-full bg-white/80 backdrop-blur-md border-b border-slate-200/60 shadow-sm sm:bg-white sm:backdrop-blur-none sm:border-slate-200/80 transition-shadow duration-200 ${
-          isScrolled ? 'sm:shadow-md sm:shadow-slate-900/5' : 'sm:shadow-sm'
+        className={`sticky top-0 z-40 w-full bg-gradient-to-r from-[#0F172A] via-[#16213E] to-[#0F172A] transition-shadow duration-200 ${
+          isScrolled
+            ? 'shadow-lg shadow-slate-950/30'
+            : 'shadow-sm shadow-slate-950/15'
         }`}
       >
-        {/* Top Civic Accent Bar (desktop/tablet) */}
-        <div
-          className="hidden sm:block h-[3px] w-full bg-gradient-to-r from-[#0F172A] via-[#1E293B] to-indigo-600"
-          aria-hidden="true"
-        />
-
         <div className="w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between gap-2 lg:gap-4 py-2 sm:py-2.5">
 
             {/* Left Brand: Sarpanch Circular Photo (with Emblem fallback) + Title */}
             <Link
               to="/"
-              className="flex items-center gap-2.5 sm:gap-3 group focus:outline-none focus:ring-2 focus:ring-indigo-500/30 rounded-xl p-1 min-w-0"
+              className="flex items-center gap-2.5 sm:gap-3 group focus:outline-none focus:ring-2 focus:ring-indigo-400/50 rounded-xl p-1 min-w-0"
               aria-label={t.navTitle}
             >
-              <div className="shrink-0 rounded-full sm:p-[2px] sm:border sm:border-indigo-200 sm:bg-white sm:shadow-sm">
+              <div className="shrink-0 rounded-full p-[2px] border border-indigo-300/45 bg-gradient-to-tr from-indigo-400/30 via-white/20 to-amber-300/30 shadow-[0_0_12px_rgba(129,140,248,0.28)] group-hover:shadow-[0_0_16px_rgba(129,140,248,0.45)] transition-shadow duration-200">
                 {imgError ? (
-                  <div className="relative flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 shrink-0 rounded-full border-2 border-blue-200 sm:border-0 sm:ring-2 sm:ring-white bg-gradient-to-br from-blue-50 to-indigo-50/80 shadow-sm group-hover:scale-105 transition-transform duration-200">
-                    <svg viewBox="0 0 100 100" className="w-6 h-6 text-blue-900" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <div className="relative flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 shrink-0 rounded-full ring-2 ring-white/95 bg-slate-800 group-hover:scale-105 transition-transform duration-200">
+                    <svg viewBox="0 0 100 100" className="w-6 h-6 text-indigo-200" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                       <circle cx="50" cy="50" r="45" stroke="currentColor" strokeWidth="4" />
                       <circle cx="50" cy="50" r="41" stroke="currentColor" strokeWidth="1.5" />
                       <circle cx="50" cy="50" r="10" stroke="currentColor" strokeWidth="4" fill="currentColor" />
@@ -129,26 +125,26 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
                     src="/sarpanch.png"
                     alt={lang === 'hi' ? 'श्री लखन गुर्जर (सरपंच)' : 'Shree Lakhan Gurjar (Sarpanch)'}
                     onError={() => setImgError(true)}
-                    className="w-10 h-10 sm:w-11 sm:h-11 shrink-0 rounded-full object-cover object-[center_20%] border-2 border-blue-200 sm:border-0 sm:ring-2 sm:ring-white shadow-sm bg-slate-100 group-hover:scale-105 transition-transform duration-200"
+                    className="w-10 h-10 sm:w-11 sm:h-11 shrink-0 rounded-full object-cover object-[center_20%] ring-2 ring-white/95 bg-slate-800 group-hover:scale-105 transition-transform duration-200"
                   />
                 )}
               </div>
 
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="text-[15px] sm:text-lg font-bold leading-tight text-blue-900 sm:text-[#0F172A] tracking-tight group-hover:text-blue-950 sm:group-hover:text-indigo-900 transition-colors truncate">
+                  <span className="text-[15px] sm:text-lg font-bold leading-tight text-white tracking-tight group-hover:text-indigo-100 transition-colors truncate">
                     {t.navTitle}
                   </span>
-                  <span className="hidden md:inline-flex items-center px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-[10px] font-bold tracking-wider uppercase shrink-0">
+                  <span className="hidden md:inline-flex items-center px-2 py-0.5 rounded-md bg-indigo-400/15 border border-indigo-300/30 text-indigo-200 text-[10px] font-bold tracking-wider uppercase shrink-0">
                     {lang === 'hi' ? 'आधिकारिक' : 'OFFICIAL'}
                   </span>
                 </div>
-                {/* Mobile subtitle (unchanged) */}
-                <p className="sm:hidden text-[11px] leading-tight text-slate-600 font-medium max-[339px]:truncate">
+                {/* Mobile subtitle */}
+                <p className="sm:hidden text-[11px] leading-tight text-slate-300 font-medium max-[339px]:truncate">
                   {lang === 'hi' ? 'श्री लखन गुर्जर (सरपंच)' : 'Shree Lakhan Gurjar (Sarpanch)'}
                 </p>
                 {/* Desktop 2-line hierarchy */}
-                <p className="hidden sm:block text-xs text-slate-600 font-medium leading-tight mt-0.5 truncate">
+                <p className="hidden sm:block text-xs text-slate-300 font-medium leading-tight mt-0.5 truncate">
                   {lang === 'hi'
                     ? 'ई-शासन पोर्टल • श्री लखन गुर्जर (सरपंच)'
                     : 'e-Governance Portal • Shree Lakhan Gurjar (Sarpanch)'}
@@ -164,20 +160,20 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
               <button
                 type="button"
                 onClick={handleNoticesClick}
-                className="text-sm font-medium text-slate-700 hover:text-indigo-700 hover:underline underline-offset-4 decoration-indigo-500/70 transition-colors whitespace-nowrap cursor-pointer"
+                className="relative py-1 text-sm font-medium text-slate-200 hover:text-white transition-colors duration-150 whitespace-nowrap cursor-pointer after:content-[''] after:absolute after:left-0 after:bottom-0 after:h-[2px] after:w-full after:origin-left after:scale-x-0 after:bg-indigo-400 after:rounded-full after:transition-transform after:duration-200 after:ease-out hover:after:scale-x-100"
               >
                 {lang === 'hi' ? 'सूचनाएं' : 'Notices'}
               </button>
               <button
                 type="button"
                 onClick={handleTrackClick}
-                className="text-sm font-medium text-slate-700 hover:text-indigo-700 hover:underline underline-offset-4 decoration-indigo-500/70 transition-colors whitespace-nowrap cursor-pointer"
+                className="relative py-1 text-sm font-medium text-slate-200 hover:text-white transition-colors duration-150 whitespace-nowrap cursor-pointer after:content-[''] after:absolute after:left-0 after:bottom-0 after:h-[2px] after:w-full after:origin-left after:scale-x-0 after:bg-indigo-400 after:rounded-full after:transition-transform after:duration-200 after:ease-out hover:after:scale-x-100"
               >
                 {lang === 'hi' ? 'स्थिति जांचें' : 'Track Status'}
               </button>
               <a
                 href={location.pathname === '/' ? '#directory' : '/#directory'}
-                className="text-sm font-medium text-slate-700 hover:text-indigo-700 hover:underline underline-offset-4 decoration-indigo-500/70 transition-colors whitespace-nowrap"
+                className="relative py-1 text-sm font-medium text-slate-200 hover:text-white transition-colors duration-150 whitespace-nowrap after:content-[''] after:absolute after:left-0 after:bottom-0 after:h-[2px] after:w-full after:origin-left after:scale-x-0 after:bg-indigo-400 after:rounded-full after:transition-transform after:duration-200 after:ease-out hover:after:scale-x-100"
               >
                 {lang === 'hi' ? 'जनप्रतिनिधि' : 'Representatives'}
               </a>
@@ -186,19 +182,19 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
             {/* Desktop Actions (>= md) */}
             <div className="hidden md:flex items-center gap-2.5 shrink-0">
               {/* Grouped Secondary Utility Capsule: Refresh + Language */}
-              <div className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white p-1 shadow-xs">
+              <div className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/10 p-1">
                 <button
                   type="button"
                   onClick={handleRefresh}
                   disabled={isRefreshing}
-                  className="p-1.5 rounded-full hover:bg-slate-100 text-slate-600 transition-colors duration-150 active:scale-95 select-none touch-manipulation focus:outline-none focus:ring-2 focus:ring-indigo-500/30 cursor-pointer disabled:opacity-50"
+                  className="group/refresh p-1.5 rounded-full hover:bg-white/15 text-slate-200 hover:text-white transition-colors duration-150 active:scale-95 select-none touch-manipulation focus:outline-none focus:ring-2 focus:ring-indigo-400/50 cursor-pointer disabled:opacity-50"
                   title={lang === 'hi' ? 'पोर्टल रीफ्रेश करें' : 'Refresh portal'}
                   aria-label="Refresh Portal"
                 >
-                  <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
+                  <RefreshCw className={`w-3.5 h-3.5 transition-transform duration-300 group-hover/refresh:rotate-180 ${isRefreshing ? 'animate-spin' : ''}`} />
                 </button>
 
-                <span className="h-4 w-px bg-slate-200 mx-0.5" aria-hidden="true" />
+                <span className="h-4 w-px bg-white/15 mx-0.5" aria-hidden="true" />
 
                 <div className="inline-flex items-center gap-0.5" role="group" aria-label="Language switcher">
                   <button
@@ -206,8 +202,8 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
                     onClick={() => { if (lang !== 'hi') toggleLang(); }}
                     className={`rounded-full px-2.5 py-1 text-xs transition-colors duration-150 cursor-pointer whitespace-nowrap ${
                       lang === 'hi'
-                        ? 'bg-indigo-50 text-indigo-700 font-semibold'
-                        : 'text-slate-500 hover:text-slate-800 font-medium'
+                        ? 'bg-white text-[#0F172A] font-semibold shadow-sm'
+                        : 'text-slate-300 hover:text-white font-medium'
                     }`}
                     aria-pressed={lang === 'hi'}
                   >
@@ -218,8 +214,8 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
                     onClick={() => { if (lang !== 'en') toggleLang(); }}
                     className={`rounded-full px-2.5 py-1 text-xs transition-colors duration-150 cursor-pointer whitespace-nowrap ${
                       lang === 'en'
-                        ? 'bg-indigo-50 text-indigo-700 font-semibold'
-                        : 'text-slate-500 hover:text-slate-800 font-medium'
+                        ? 'bg-white text-[#0F172A] font-semibold shadow-sm'
+                        : 'text-slate-300 hover:text-white font-medium'
                     }`}
                     aria-pressed={lang === 'en'}
                   >
@@ -233,16 +229,16 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
                 <div className="flex items-center gap-2">
                   <Link
                     to="/admin/dashboard"
-                    className="group bg-[#0F172A] hover:bg-[#1E293B] text-white border border-slate-700/60 rounded-full px-4 py-2 text-sm font-semibold shadow-sm hover:-translate-y-0.5 active:scale-[0.98] transition-[transform,background-color,box-shadow] duration-200 inline-flex items-center gap-1.5 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-slate-900/30"
+                    className="group bg-white hover:bg-indigo-50 text-[#0F172A] border border-white/90 rounded-full px-4 py-2 text-sm font-semibold shadow-[0_2px_12px_rgba(255,255,255,0.16)] hover:shadow-[0_4px_18px_rgba(129,140,248,0.35)] hover:-translate-y-0.5 active:scale-[0.98] transition-[transform,background-color,box-shadow] duration-200 inline-flex items-center gap-1.5 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-indigo-300/70"
                   >
-                    <LayoutDashboard className="w-3.5 h-3.5 text-blue-300 shrink-0" />
+                    <LayoutDashboard className="w-3.5 h-3.5 text-indigo-700 shrink-0" />
                     <span>{t.adminDashboard}</span>
-                    <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-white group-hover:translate-x-0.5 transition-[color,transform] duration-200 shrink-0" />
+                    <ChevronRight className="w-4 h-4 text-slate-500 group-hover:text-indigo-700 group-hover:translate-x-0.5 transition-[color,transform] duration-200 shrink-0" />
                   </Link>
                   <button
                     type="button"
                     onClick={handleLogout}
-                    className="bg-white hover:bg-rose-50 border border-rose-200/90 hover:border-rose-300 text-rose-600 text-xs font-semibold px-3.5 py-2 rounded-full transition-colors duration-150 active:scale-[0.98] select-none touch-manipulation inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
+                    className="bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/35 text-rose-200 hover:text-white text-xs font-semibold px-3.5 py-2 rounded-full transition-colors duration-150 active:scale-[0.98] select-none touch-manipulation inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
                   >
                     <LogOut className="w-3.5 h-3.5 shrink-0" />
                     <span>{t.logout}</span>
@@ -251,11 +247,11 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
               ) : (
                 <Link
                   to="/admin/login"
-                  className="group bg-[#0F172A] hover:bg-[#1E293B] text-white border border-slate-700/60 rounded-full px-4 py-2 text-sm font-semibold shadow-sm hover:-translate-y-0.5 active:scale-[0.98] transition-[transform,background-color,box-shadow] duration-200 inline-flex items-center gap-1.5 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-slate-900/30"
+                  className="group bg-white hover:bg-indigo-50 text-[#0F172A] border border-white/90 rounded-full px-4 py-2 text-sm font-semibold shadow-[0_2px_12px_rgba(255,255,255,0.16)] hover:shadow-[0_4px_18px_rgba(129,140,248,0.35)] hover:-translate-y-0.5 active:scale-[0.98] transition-[transform,background-color,box-shadow] duration-200 inline-flex items-center gap-1.5 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-indigo-300/70"
                 >
-                  <Lock className="w-3.5 h-3.5 text-blue-300 shrink-0" />
+                  <Lock className="w-3.5 h-3.5 text-indigo-700 shrink-0" />
                   <span>{t.adminLogin}</span>
-                  <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-white group-hover:translate-x-0.5 transition-[color,transform] duration-200 shrink-0" />
+                  <ChevronRight className="w-4 h-4 text-slate-500 group-hover:text-indigo-700 group-hover:translate-x-0.5 transition-[color,transform] duration-200 shrink-0" />
                 </Link>
               )}
             </div>
@@ -266,10 +262,10 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
               <button
                 type="button"
                 onClick={toggleLang}
-                className="hidden sm:inline-flex px-2.5 py-1 bg-transparent hover:bg-slate-100/80 border border-slate-300/80 text-slate-700 rounded-full text-xs font-bold transition-all duration-150 active:scale-95 select-none touch-manipulation items-center gap-1 cursor-pointer"
+                className="hidden sm:inline-flex px-2.5 py-1 bg-white/10 hover:bg-white/20 border border-white/15 text-slate-100 rounded-full text-xs font-semibold transition-colors duration-150 active:scale-95 select-none touch-manipulation items-center gap-1 cursor-pointer"
                 aria-label="Toggle language"
               >
-                <Languages className="w-3.5 h-3.5 text-blue-900" />
+                <Languages className="w-3.5 h-3.5 text-indigo-300" />
                 <span>{lang === 'hi' ? 'EN' : 'हि'}</span>
               </button>
 
@@ -277,20 +273,26 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="p-2 shrink-0 rounded-lg text-slate-700 hover:bg-slate-100 border border-slate-200/90 focus:outline-none focus:ring-2 focus:ring-blue-900/30 transition-transform duration-150 active:scale-95 select-none touch-manipulation cursor-pointer"
+                className="p-2 shrink-0 rounded-lg text-slate-100 hover:bg-white/10 border border-white/15 focus:outline-none focus:ring-2 focus:ring-indigo-400/50 transition-colors duration-150 active:scale-95 select-none touch-manipulation cursor-pointer"
                 aria-label={mobileMenuOpen ? 'Close Menu' : 'Open Menu'}
                 aria-expanded={mobileMenuOpen}
               >
                 {mobileMenuOpen ? (
-                  <X className="w-5 h-5 text-slate-900" />
+                  <X className="w-5 h-5 text-white" />
                 ) : (
-                  <Menu className="w-5 h-5 text-slate-900" />
+                  <Menu className="w-5 h-5 text-white" />
                 )}
               </button>
             </div>
 
           </div>
         </div>
+
+        {/* Crisp Bottom Accent Line separating header from light page surface */}
+        <div
+          className="h-[2px] w-full bg-gradient-to-r from-slate-800 via-indigo-400/70 to-slate-800"
+          aria-hidden="true"
+        />
       </header>
 
       {/* Mobile Drawer Backdrop & Slide-out Menu (kept mounted for smooth exit animations) */}
