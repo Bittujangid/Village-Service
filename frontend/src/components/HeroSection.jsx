@@ -169,9 +169,9 @@ const HeroSection = ({ onOpenGrievance, onOpenTrack }) => {
           <button
             type="button"
             onClick={onOpenGrievance}
-            className="group w-full sm:w-auto bg-[#1b406c] hover:bg-[#163459] text-white font-semibold rounded-2xl px-7 py-3.5 border border-indigo-400/50 shadow-[0_0_16px_rgba(99,102,241,0.45)] hover:shadow-[0_0_24px_rgba(99,102,241,0.65)] hover:-translate-y-0.5 transition-all duration-200 sm:whitespace-nowrap text-xs sm:text-sm active:scale-[0.98] select-none touch-manipulation flex items-center justify-center gap-2 focus:outline-none focus:ring-4 focus:ring-blue-800/30 cursor-pointer"
+            className="group w-full sm:w-auto bg-[#150929] hover:bg-[#1e0e38] text-white font-bold rounded-2xl px-8 py-3.5 border border-[#5b4dd6]/80 shadow-[0_4px_18px_-2px_rgba(99,102,241,0.65),0_0_8px_rgba(124,58,237,0.45),inset_0_-1px_1px_rgba(165,180,252,0.45)] hover:shadow-[0_6px_24px_-2px_rgba(99,102,241,0.85),0_0_12px_rgba(124,58,237,0.6),inset_0_-1px_2px_rgba(199,210,254,0.6)] hover:-translate-y-0.5 transition-all duration-200 sm:whitespace-nowrap text-sm active:scale-[0.98] select-none touch-manipulation flex items-center justify-center gap-2.5 focus:outline-none focus:ring-4 focus:ring-indigo-500/30 cursor-pointer"
           >
-            <FilePlus2 className="w-4 h-4 stroke-[2.2] shrink-0" />
+            <FilePlus2 className="w-[18px] h-[18px] stroke-[2.2] text-white shrink-0" />
             <span>{t.btnNewComplaint}</span>
           </button>
 
