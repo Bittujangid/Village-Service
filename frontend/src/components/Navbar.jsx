@@ -381,8 +381,8 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
             </div>
 
             {/* Anchored Bottom Section */}
-            <div className="mt-auto pt-4 border-t border-slate-100 bg-slate-50/60 p-4 space-y-3 shrink-0">
-              <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider px-1">
+            <div className="mt-auto p-4 bg-gradient-to-t from-slate-100/80 to-slate-50/50 border-t border-slate-200/80 space-y-3 shrink-0">
+              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.12em] px-1">
                 {lang === 'hi' ? 'प्रशासन' : 'Administration'}
               </p>
 
@@ -391,17 +391,18 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
                   <Link
                     to="/admin/dashboard"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-full bg-gradient-to-r from-blue-900 to-indigo-700 hover:from-blue-950 hover:to-indigo-800 text-white font-semibold text-xs shadow-sm transition-all"
+                    className="group w-full flex items-center justify-center gap-2 py-3 px-5 rounded-full bg-gradient-to-r from-[#0F172A] via-[#1E293B] to-[#0F172A] hover:from-[#1E293B] hover:to-[#0F172A] text-white font-semibold text-xs tracking-wide border border-slate-700/60 shadow-[0_4px_12px_-2px_rgba(15,23,42,0.35),inset_0_1px_0_rgba(255,255,255,0.12)] hover:shadow-[0_6px_16px_-2px_rgba(15,23,42,0.45),inset_0_1px_0_rgba(255,255,255,0.18)] hover:-translate-y-0.5 active:scale-[0.98] transition-[transform,box-shadow,background-color] duration-200"
                   >
-                    <LayoutDashboard className="w-4 h-4 text-blue-200" />
+                    <LayoutDashboard className="w-4 h-4 text-blue-300 group-hover:text-blue-200 transition-colors shrink-0" />
                     <span>{t.adminDashboard}</span>
+                    <ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-white group-hover:translate-x-0.5 transition-[color,transform] duration-200 shrink-0" />
                   </Link>
                   <button
                     type="button"
                     onClick={handleLogout}
-                    className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-full bg-red-50 text-red-700 border border-red-200 font-semibold text-xs hover:bg-red-100 transition-colors cursor-pointer"
+                    className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-full bg-white hover:bg-rose-50 text-rose-600 border border-rose-200/90 hover:border-rose-300 font-semibold text-xs shadow-xs active:scale-[0.98] transition-colors duration-150 cursor-pointer"
                   >
-                    <LogOut className="w-4 h-4" />
+                    <LogOut className="w-4 h-4 shrink-0" />
                     <span>{t.logout}</span>
                   </button>
                 </div>
@@ -409,14 +410,15 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
                 <Link
                   to="/admin/login"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-full bg-gradient-to-r from-blue-900 to-indigo-700 hover:from-blue-950 hover:to-indigo-800 text-white font-semibold text-xs shadow-sm transition-all"
+                  className="group w-full flex items-center justify-center gap-2 py-3 px-5 rounded-full bg-gradient-to-r from-[#0F172A] via-[#1E293B] to-[#0F172A] hover:from-[#1E293B] hover:to-[#0F172A] text-white font-semibold text-xs tracking-wide border border-slate-700/60 shadow-[0_4px_12px_-2px_rgba(15,23,42,0.35),inset_0_1px_0_rgba(255,255,255,0.12)] hover:shadow-[0_6px_16px_-2px_rgba(15,23,42,0.45),inset_0_1px_0_rgba(255,255,255,0.18)] hover:-translate-y-0.5 active:scale-[0.98] transition-[transform,box-shadow,background-color] duration-200"
                 >
-                  <Lock className="w-4 h-4 text-blue-200" />
+                  <Lock className="w-4 h-4 text-blue-300 group-hover:text-blue-200 transition-colors shrink-0" />
                   <span>{t.adminLogin}</span>
+                  <ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-white group-hover:translate-x-0.5 transition-[color,transform] duration-200 shrink-0" />
                 </Link>
               )}
 
-              <p className="text-[10px] text-slate-500 font-medium text-center pt-1">
+              <p className="text-[11px] text-slate-500 font-medium text-center pt-0.5 tracking-tight">
                 {lang === 'hi'
                   ? 'ग्राम पंचायत सहरी • डिजिटल पंचायत पहल'
                   : 'Gram Panchayat Sahari • Digital Panchayat Initiative'}
