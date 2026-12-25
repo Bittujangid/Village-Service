@@ -70,7 +70,7 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
             {/* Left Brand: Sarpanch Circular Photo (with Emblem fallback) + Title */}
             <Link
               to="/"
-              className="flex items-center gap-2 sm:gap-3 group focus:outline-none focus:ring-2 focus:ring-blue-900/30 rounded-xl p-1 min-w-0"
+              className="flex items-center gap-2.5 sm:gap-3 group focus:outline-none focus:ring-2 focus:ring-blue-900/30 rounded-xl p-1 min-w-0"
               aria-label={t.navTitle}
             >
               {imgError ? (
@@ -93,13 +93,13 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
                   src="/sarpanch.png"
                   alt={lang === 'hi' ? 'श्री लखन गुर्जर (सरपंच)' : 'Shree Lakhan Gurjar (Sarpanch)'}
                   onError={() => setImgError(true)}
-                  className="w-[55px] h-[55px] sm:w-[65px] sm:h-[65px] rounded-full object-cover object-[center_20%] border-2 border-blue-200 shadow-sm shrink-0 bg-slate-100 group-hover:scale-105 transition-transform duration-200"
+                  className="w-10 h-10 sm:w-12 sm:h-12 shrink-0 rounded-full object-cover object-[center_20%] border-2 border-blue-200 shadow-sm bg-slate-100 group-hover:scale-105 transition-transform duration-200"
                 />
               )}
 
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <span className="text-sm sm:text-lg lg:text-xl font-bold leading-tight text-blue-900 tracking-tight group-hover:text-blue-950 transition-colors truncate">
+                  <span className="text-[15px] sm:text-lg lg:text-xl font-bold leading-tight text-blue-900 tracking-tight group-hover:text-blue-950 transition-colors truncate">
                     {t.navTitle}
                   </span>
                   <span className="hidden sm:inline-flex px-1.5 py-0.2 rounded text-[10px] font-bold bg-blue-50 text-blue-800 border border-blue-200/80 shrink-0">
@@ -109,7 +109,7 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
                 <p className="hidden md:block text-[11px] leading-tight font-medium text-slate-500 tracking-wide truncate">
                   {t.navSubtitle}
                 </p>
-                <p className="text-[11px] leading-tight text-slate-600 font-medium truncate">
+                <p className="text-[11px] sm:text-xs leading-tight text-slate-600 font-medium max-[339px]:truncate">
                   {lang === 'hi' ? 'श्री लखन गुर्जर (सरपंच)' : 'Shree Lakhan Gurjar (Sarpanch)'}
                 </p>
               </div>
@@ -173,11 +173,11 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
 
             {/* Mobile Controls (< md): Compact Language Toggle + Hamburger Button */}
             <div className="flex md:hidden items-center gap-1.5 shrink-0">
-              {/* Quick Language Pill */}
+              {/* Quick Language Pill (hidden on mobile; available inside drawer) */}
               <button
                 type="button"
                 onClick={toggleLang}
-                className="px-2.5 py-1 bg-transparent hover:bg-slate-100/80 border border-slate-300/80 text-slate-700 rounded-full text-xs font-bold transition-all duration-150 active:scale-95 select-none touch-manipulation flex items-center gap-1 cursor-pointer"
+                className="hidden sm:inline-flex px-2.5 py-1 bg-transparent hover:bg-slate-100/80 border border-slate-300/80 text-slate-700 rounded-full text-xs font-bold transition-all duration-150 active:scale-95 select-none touch-manipulation items-center gap-1 cursor-pointer"
                 aria-label="Toggle language"
               >
                 <Languages className="w-3.5 h-3.5 text-blue-900" />
@@ -188,7 +188,7 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="p-2 rounded-lg text-slate-700 hover:bg-slate-100 border border-slate-200/90 focus:outline-none focus:ring-2 focus:ring-blue-900/30 transition-transform duration-150 active:scale-95 select-none touch-manipulation cursor-pointer"
+                className="p-2 shrink-0 rounded-lg text-slate-700 hover:bg-slate-100 border border-slate-200/90 focus:outline-none focus:ring-2 focus:ring-blue-900/30 transition-transform duration-150 active:scale-95 select-none touch-manipulation cursor-pointer"
                 aria-label={mobileMenuOpen ? 'Close Menu' : 'Open Menu'}
                 aria-expanded={mobileMenuOpen}
               >
