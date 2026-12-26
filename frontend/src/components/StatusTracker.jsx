@@ -14,7 +14,8 @@ import {
   Hash,
   Phone,
   Info,
-  RefreshCw
+  RefreshCw,
+  ArrowRight
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { trackComplaint } from '../api/complaints';
@@ -214,17 +215,18 @@ const StatusTracker = ({ initialQuery = '' }) => {
           <button
             type="submit"
             disabled={loading}
-            className="group w-full sm:w-auto min-h-[46px] px-6 py-2.5 rounded-xl sm:rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 active:scale-[0.97] text-white font-bold text-sm sm:text-base shadow-[0_4px_14px_0_rgba(37,99,235,0.35)] flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed select-none"
+            className="group w-full sm:w-auto min-h-[48px] px-6 py-3 rounded-xl bg-gradient-to-r from-[#0F172A] via-[#1E293B] to-[#0F172A] hover:from-[#1E293B] hover:to-[#0F172A] border border-slate-700/60 text-white font-semibold text-sm tracking-wide shadow-[0_4px_14px_-2px_rgba(15,23,42,0.35),inset_0_1px_0_rgba(255,255,255,0.12)] hover:shadow-[0_6px_18px_-2px_rgba(15,23,42,0.45),inset_0_1px_0_rgba(255,255,255,0.18)] hover:-translate-y-0.5 active:scale-[0.98] flex items-center justify-center gap-2 transition-[transform,box-shadow,background-color] duration-200 whitespace-nowrap focus:outline-none focus:ring-4 focus:ring-slate-900/20 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed select-none"
           >
             {loading ? (
               <>
-                <RefreshCw className="w-4 h-4 animate-spin shrink-0" />
+                <RefreshCw className="w-4 h-4 text-indigo-300 animate-spin shrink-0" />
                 <span>{lang === 'hi' ? 'खोज रहे हैं...' : 'Searching...'}</span>
               </>
             ) : (
               <>
-                <SearchCheck className="w-4 h-4 shrink-0 group-hover:scale-110 transition-transform duration-200" />
+                <SearchCheck className="w-4 h-4 text-indigo-300 shrink-0 group-hover:scale-105 transition-transform duration-200" />
                 <span>{lang === 'hi' ? 'स्थिति जांचें' : 'Check Status'}</span>
+                <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-white group-hover:translate-x-0.5 transition-[color,transform] duration-200 shrink-0" />
               </>
             )}
           </button>
