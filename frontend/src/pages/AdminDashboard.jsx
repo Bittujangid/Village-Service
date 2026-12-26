@@ -824,6 +824,7 @@ const AdminDashboard = () => {
 
   // Active tab: 'complaints' | 'analytics' | 'notices'
   const [activeTab, setActiveTab] = useState('complaints');
+  const [avatarError, setAvatarError] = useState(false);
 
   // Stats state (Stale-While-Revalidate via sessionStorage)
   const [stats, setStats] = useState(() => {
@@ -1377,9 +1378,18 @@ const AdminDashboard = () => {
         <div className="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex items-center justify-between gap-3">
           {/* Left: Portal Identity */}
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-white/10 border border-white/15 text-indigo-200 flex items-center justify-center shrink-0">
-              <ShieldCheck className="w-5 h-5" />
-            </div>
+            {avatarError ? (
+              <div className="w-10 h-10 rounded-full bg-white/10 border border-white/20 text-indigo-200 flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-5 h-5" />
+              </div>
+            ) : (
+              <img
+                src="/sarpanch.png"
+                alt={isHi ? 'श्री लखन गुर्जर (सरपंच)' : 'Shree Lakhan Gurjar (Sarpanch)'}
+                onError={() => setAvatarError(true)}
+                className="w-10 h-10 rounded-full object-cover object-[center_20%] border border-white/20 bg-slate-800 shrink-0"
+              />
+            )}
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <h1 className="text-sm sm:text-base font-bold text-white tracking-tight truncate">
