@@ -1,138 +1,184 @@
 import React from 'react';
-import { Building2, ShieldCheck, MapPin, Clock } from 'lucide-react';
+import { Building2, ShieldCheck, MapPin, Phone, ChevronRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useLanguage } from '../context/LanguageContext';
 
-export default function Footer({ onOpenGrievance, onOpenTracker, onOpenTrack, onOpenDirectory, onOpenLogin }) {
+// Important national/state emergency numbers rendered as tap-friendly call cards
+const getHelplines = (isHi) => [
+  {
+    label: isHi ? 'पुलिस' : 'Police',
+    number: '112',
+    accentClass: 'text-sky-300',
+  },
+  {
+    label: isHi ? 'एम्बुलेंस' : 'Ambulance',
+    number: '108',
+    accentClass: 'text-amber-300',
+  },
+  {
+    label: isHi ? 'महिला हेल्प' : 'Women',
+    number: '1090',
+    accentClass: 'text-rose-300',
+  },
+  {
+    label: isHi ? 'अग्निशमन' : 'Fire',
+    number: '101',
+    accentClass: 'text-orange-300',
+  },
+];
+
+export default function Footer({
+  onOpenGrievance,
+  onOpenTracker,
+  onOpenTrack,
+  onOpenDirectory,
+  onOpenLogin,
+}) {
   const { language, lang } = useLanguage();
   const isHi = (language || lang) === 'hi';
   const navigate = useNavigate();
 
   const handleTrack = onOpenTracker || onOpenTrack;
-  const handleDirectory = onOpenDirectory || (() => {
-    const el = document.getElementById('directory');
-    if (el) el.scrollIntoView({ behavior: 'smooth' });
-  });
+  const handleDirectory =
+    onOpenDirectory ||
+    (() => {
+      const el = document.getElementById('directory');
+      if (el) el.scrollIntoView({ behavior: 'smooth' });
+    });
   const handleLogin = onOpenLogin || (() => navigate('/admin/login'));
 
-  return (
-    <footer className="bg-slate-950 text-slate-400 border-t border-slate-900 py-5 px-4 sm:px-6">
-      <div className="max-w-6xl mx-auto space-y-4">
-        
-        {/* Top: Minimal Brand Header */}
-        <div className="flex items-center gap-2.5 border-b border-slate-900 pb-3">
-          <div className="w-7 h-7 rounded-lg bg-blue-500/10 border border-blue-500/20 text-blue-400 flex items-center justify-center shrink-0">
-            <Building2 className="w-4 h-4" />
-          </div>
-          <div>
-            <h3 className="text-white text-sm font-semibold tracking-tight">
-              {isHi ? 'ग्राम पंचायत सहरी' : 'Gram Panchayat Sahari'}
-            </h3>
-            <p className="text-[10px] text-slate-500">
-              {isHi ? 'ई-शासन नागरिक मंच' : 'e-Governance Citizen Platform'}
-            </p>
-          </div>
-        </div>
+  const helplines = getHelplines(isHi);
+  const currentYear = new Date().getFullYear();
 
-        {/* Middle: Clean Column-Wise Grid */}
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-6 md:gap-8 text-xs">
-          
-          {/* Column 1: Citizen Services */}
-          <div className="space-y-2.5">
-            <p className="text-[11px] font-semibold text-slate-200 tracking-wider uppercase">
+  return (
+    <footer className="bg-gradient-to-b from-[#0F172A] to-[#0B1120] text-slate-300 font-devanagari">
+      {/* Crisp top accent line matching the Charcoal Navy Navbar */}
+      <div
+        className="h-[2px] w-full bg-gradient-to-r from-slate-800 via-indigo-400/60 to-slate-800"
+        aria-hidden="true"
+      />
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-6">
+        {/* Main Responsive Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-12 gap-8 md:gap-10">
+
+          {/* Column 1: Portal Brand & Office Location */}
+          <div className="sm:col-span-2 md:col-span-5 space-y-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/15 text-indigo-200 flex items-center justify-center shrink-0">
+                <Building2 className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-white text-base font-bold tracking-tight truncate">
+                  {isHi ? 'ग्राम पंचायत सहरी' : 'Gram Panchayat Sahari'}
+                </h3>
+                <p className="text-xs text-slate-400 truncate">
+                  {isHi ? 'ई-शासन एवं नागरिक सेवा पोर्टल' : 'e-Governance Citizen Service Portal'}
+                </p>
+              </div>
+            </div>
+
+            <div className="inline-flex items-start gap-2.5 text-xs sm:text-sm text-slate-300 bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5 max-w-sm">
+              <MapPin className="w-4 h-4 text-indigo-300 shrink-0 mt-0.5" />
+              <span className="leading-snug">
+                {isHi
+                  ? 'ग्राम पंचायत भवन, सहरी, राजस्थान'
+                  : 'Gram Panchayat Bhawan, Sahari, Rajasthan'}
+              </span>
+            </div>
+          </div>
+
+          {/* Column 2: Quick Links */}
+          <div className="md:col-span-3 space-y-3">
+            <h4 className="text-[11px] font-bold text-slate-400 tracking-[0.12em] uppercase">
               {isHi ? 'महत्वपूर्ण लिंक' : 'Quick Links'}
-            </p>
-            <ul className="space-y-1.5">
+            </h4>
+            <ul className="space-y-2 text-sm">
               <li>
-                <button type="button" onClick={onOpenGrievance} className="hover:text-white transition cursor-pointer text-left">
-                  {isHi ? 'शिकायत दर्ज करें' : 'Register Complaint'}
+                <button
+                  type="button"
+                  onClick={onOpenGrievance}
+                  className="group inline-flex items-center gap-1.5 text-slate-300 hover:text-white transition-colors cursor-pointer"
+                >
+                  <ChevronRight className="w-3.5 h-3.5 text-slate-500 group-hover:text-indigo-300 group-hover:translate-x-0.5 transition-[color,transform] duration-150 shrink-0" />
+                  <span>{isHi ? 'शिकायत दर्ज करें' : 'Register Complaint'}</span>
                 </button>
               </li>
               <li>
-                <button type="button" onClick={handleTrack} className="hover:text-white transition cursor-pointer text-left">
-                  {isHi ? 'स्थिति जांचें' : 'Track Status'}
+                <button
+                  type="button"
+                  onClick={handleTrack}
+                  className="group inline-flex items-center gap-1.5 text-slate-300 hover:text-white transition-colors cursor-pointer"
+                >
+                  <ChevronRight className="w-3.5 h-3.5 text-slate-500 group-hover:text-indigo-300 group-hover:translate-x-0.5 transition-[color,transform] duration-150 shrink-0" />
+                  <span>{isHi ? 'स्थिति जांचें' : 'Track Status'}</span>
                 </button>
               </li>
               <li>
-                <button type="button" onClick={handleDirectory} className="hover:text-white transition cursor-pointer text-left">
-                  {isHi ? 'प्रतिनिधि सूची' : 'Directory'}
+                <button
+                  type="button"
+                  onClick={handleDirectory}
+                  className="group inline-flex items-center gap-1.5 text-slate-300 hover:text-white transition-colors cursor-pointer"
+                >
+                  <ChevronRight className="w-3.5 h-3.5 text-slate-500 group-hover:text-indigo-300 group-hover:translate-x-0.5 transition-[color,transform] duration-150 shrink-0" />
+                  <span>{isHi ? 'जनप्रतिनिधि सूची' : 'Representatives'}</span>
                 </button>
               </li>
-              <li>
-                <button type="button" onClick={handleLogin} className="hover:text-white inline-flex items-center gap-1 text-slate-400 hover:text-slate-200 transition cursor-pointer text-left">
-                  <ShieldCheck className="w-3.5 h-3.5 text-blue-400" />
+              <li className="pt-1">
+                <button
+                  type="button"
+                  onClick={handleLogin}
+                  className="inline-flex items-center gap-1.5 text-slate-300 hover:text-white transition-colors cursor-pointer"
+                >
+                  <ShieldCheck className="w-4 h-4 text-indigo-300 shrink-0" />
                   <span>{isHi ? 'प्रशासन लॉगिन' : 'Admin Login'}</span>
                 </button>
               </li>
             </ul>
           </div>
 
-          {/* Column 2: Emergency Numbers */}
-          <div className="space-y-2.5">
-            <p className="text-[11px] font-semibold text-slate-200 tracking-wider uppercase">
+          {/* Column 3: Tap-to-Call Emergency Helplines */}
+          <div className="md:col-span-4 space-y-3">
+            <h4 className="text-[11px] font-bold text-slate-400 tracking-[0.12em] uppercase">
               {isHi ? 'आपातकालीन नंबर' : 'Emergency Helplines'}
-            </p>
-            <ul className="space-y-1.5 font-mono text-[11px]">
-              <li className="flex items-center gap-2">
-                <span className="text-slate-400 font-sans">{isHi ? 'पुलिस:' : 'Police:'}</span>
-                <a href="tel:112" className="text-blue-400 hover:underline">112</a>
-              </li>
-              <li className="flex items-center gap-2">
-                <span className="text-slate-400 font-sans">{isHi ? 'एम्बुलेंस:' : 'Ambulance:'}</span>
-                <a href="tel:108" className="text-amber-400 hover:underline">108</a>
-              </li>
-              <li className="flex items-center gap-2">
-                <span className="text-slate-400 font-sans">{isHi ? 'महिला हेल्प:' : 'Women:'}</span>
-                <a href="tel:1090" className="text-rose-400 hover:underline">1090</a>
-              </li>
-              <li className="flex items-center gap-2">
-                <span className="text-slate-400 font-sans">{isHi ? 'अग्निशमन:' : 'Fire:'}</span>
-                <a href="tel:101" className="text-orange-400 hover:underline">101</a>
-              </li>
-            </ul>
-          </div>
-
-          {/* Column 3: Office & Timings (Desktop 3-Column View) */}
-          <div className="hidden md:block space-y-2.5">
-            <p className="text-[11px] font-semibold text-slate-200 tracking-wider uppercase">
-              {isHi ? 'कार्यालय एवं समय' : 'Office & Timings'}
-            </p>
-            <div className="flex items-start gap-2 text-[11px] text-slate-400">
-              <MapPin className="w-3.5 h-3.5 text-slate-500 shrink-0 mt-0.5" />
-              <span>{isHi ? 'ग्राम पंचायत भवन, सहरी' : 'Gram Panchayat Bhawan, Sahari'}</span>
-            </div>
-            <div className="flex items-start gap-2 text-[11px] text-slate-500">
-              <Clock className="w-3.5 h-3.5 text-slate-600 shrink-0 mt-0.5" />
-              <span>{isHi ? 'कार्य समय: 9:30 AM - 5:30 PM (सोम - शनि)' : 'Hours: 9:30 AM - 5:30 PM (Mon - Sat)'}</span>
+            </h4>
+            <div className="grid grid-cols-2 gap-2.5">
+              {helplines.map((item) => (
+                <a
+                  key={item.number}
+                  href={`tel:${item.number}`}
+                  className="group flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 transition-colors"
+                >
+                  <div className="min-w-0">
+                    <span className="block text-[11px] text-slate-400 truncate">
+                      {item.label}
+                    </span>
+                    <span className={`block font-mono text-sm font-bold leading-tight mt-0.5 ${item.accentClass}`}>
+                      {item.number}
+                    </span>
+                  </div>
+                  <Phone className="w-3.5 h-3.5 text-slate-500 group-hover:text-white transition-colors shrink-0" />
+                </a>
+              ))}
             </div>
           </div>
 
         </div>
 
-        {/* Mobile View: Sleek Single-Line Horizontal Strip for Office & Timings */}
-        <div className="md:hidden pt-3 border-t border-slate-900/80 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
-          <div className="flex items-center gap-1.5">
-            <span>📍</span>
-            <span>{isHi ? 'ग्राम पंचायत भवन, सहरी' : 'Gram Panchayat Bhawan, Sahari'}</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <span>🕒</span>
-            <span>{isHi ? '9:30 AM - 5:30 PM (सोम - शनि)' : '9:30 AM - 5:30 PM'}</span>
-          </div>
+        {/* Bottom Copyright Bar */}
+        <div className="mt-8 pt-5 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
+          <p className="text-center sm:text-left">
+            © {currentYear}{' '}
+            {isHi
+              ? 'ग्राम पंचायत सहरी। सर्वाधिकार सुरक्षित।'
+              : 'Gram Panchayat Sahari. All rights reserved.'}
+          </p>
+          <p className="text-[11px] text-slate-500 font-medium">
+            {isHi
+              ? 'डिजिटल पंचायत • सत्यमेव जयते'
+              : 'Digital Panchayat • Satyameva Jayate'}
+          </p>
         </div>
-
-        {/* Bottom Sub-Bar */}
-        <div className="border-t border-slate-900/80 pt-3 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-500">
-          <div>
-            © 2026 {isHi ? 'ग्राम पंचायत सहरी. सर्वाधिकार सुरक्षित.' : 'Gram Panchayat Sahari. All rights reserved.'}
-          </div>
-          <div className="flex items-center gap-2 text-[10px] text-slate-600">
-            <span>डिजिटल पंचायत</span>
-            <span>•</span>
-            <span>सत्यमेव जयते</span>
-          </div>
-        </div>
-
       </div>
     </footer>
   );
