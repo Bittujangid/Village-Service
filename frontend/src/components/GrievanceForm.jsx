@@ -1992,7 +1992,6 @@ const GrievanceForm = ({ onSuccessClose }) => {
                 <input
                   type="file"
                   accept="image/*"
-                  capture="environment"
                   disabled={isCompressingImage}
                   onChange={handleImageChange}
                   className="sr-only"
