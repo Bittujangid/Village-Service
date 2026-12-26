@@ -131,8 +131,8 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
               </div>
 
               <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="text-[15px] sm:text-lg font-bold leading-tight text-white tracking-tight group-hover:text-indigo-100 transition-colors truncate">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="min-w-0 text-sm sm:text-lg font-bold leading-tight text-white tracking-tight group-hover:text-indigo-100 transition-colors truncate">
                     {t.navTitle}
                   </span>
                   <span className="hidden md:inline-flex items-center px-2 py-0.5 rounded-md bg-indigo-400/15 border border-indigo-300/30 text-indigo-200 text-[10px] font-bold tracking-wider uppercase shrink-0">
@@ -140,7 +140,7 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
                   </span>
                 </div>
                 {/* Mobile subtitle */}
-                <p className="sm:hidden text-[11px] leading-tight text-slate-300 font-medium max-[339px]:truncate">
+                <p className="sm:hidden min-w-0 text-[11px] leading-tight text-slate-300 font-medium truncate">
                   {lang === 'hi' ? 'श्री लखन गुर्जर (सरपंच)' : 'Shree Lakhan Gurjar (Sarpanch)'}
                 </p>
                 {/* Desktop 2-line hierarchy */}
@@ -256,18 +256,39 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
               )}
             </div>
 
-            {/* Mobile Controls (< md): Compact Language Toggle + Hamburger Button */}
+            {/* Mobile & Tablet Controls (< md): Compact Language Capsule + Hamburger Button */}
             <div className="flex md:hidden items-center gap-1.5 shrink-0">
-              {/* Quick Language Pill (hidden on mobile; available inside drawer) */}
-              <button
-                type="button"
-                onClick={toggleLang}
-                className="hidden sm:inline-flex px-2.5 py-1 bg-white/10 hover:bg-white/20 border border-white/15 text-slate-100 rounded-full text-xs font-semibold transition-colors duration-150 active:scale-95 select-none touch-manipulation items-center gap-1 cursor-pointer"
-                aria-label="Toggle language"
+              {/* Matching Dark-Glass Language Capsule */}
+              <div
+                className="inline-flex items-center rounded-full bg-white/10 border border-white/15 p-0.5"
+                role="group"
+                aria-label="Language switcher"
               >
-                <Languages className="w-3.5 h-3.5 text-indigo-300" />
-                <span>{lang === 'hi' ? 'EN' : 'हि'}</span>
-              </button>
+                <button
+                  type="button"
+                  onClick={() => { if (lang !== 'hi') toggleLang(); }}
+                  className={`rounded-full px-2 py-1 text-[11px] leading-none transition-colors duration-150 cursor-pointer whitespace-nowrap ${
+                    lang === 'hi'
+                      ? 'bg-white text-[#0F172A] font-semibold'
+                      : 'text-slate-200 hover:text-white font-medium'
+                  }`}
+                  aria-pressed={lang === 'hi'}
+                >
+                  हिंदी
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { if (lang !== 'en') toggleLang(); }}
+                  className={`rounded-full px-2 py-1 text-[11px] leading-none transition-colors duration-150 cursor-pointer whitespace-nowrap ${
+                    lang === 'en'
+                      ? 'bg-white text-[#0F172A] font-semibold'
+                      : 'text-slate-200 hover:text-white font-medium'
+                  }`}
+                  aria-pressed={lang === 'en'}
+                >
+                  EN
+                </button>
+              </div>
 
               {/* Hamburger Button */}
               <button

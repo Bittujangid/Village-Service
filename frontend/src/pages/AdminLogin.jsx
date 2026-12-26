@@ -62,7 +62,7 @@ const AdminLogin = () => {
   const [avatarError, setAvatarError] = useState(false);
 
   const { login } = useAuth();
-  const { lang, toggleLang } = useLang();
+  const { lang } = useLang();
   const isHi = lang === 'hi';
   const navigate = useNavigate();
 
@@ -310,46 +310,15 @@ const AdminLogin = () => {
 
       {/* Right Focused Sign-In Area */}
       <main className="lg:col-span-7 flex flex-col min-h-screen">
-        {/* Compact Top Bar: Back (mobile only) + Language Switcher */}
-        <div className="w-full max-w-2xl mx-auto flex items-center justify-between lg:justify-end px-4 sm:px-8 pt-5 pb-2">
+        {/* Compact Top Bar: Back to Home (mobile only; desktop link is in left panel) */}
+        <div className="lg:hidden w-full max-w-2xl mx-auto flex items-center justify-start px-4 sm:px-8 pt-5 pb-2">
           <Link
             to="/"
-            className="lg:hidden inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#0F172A] transition-colors"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#0F172A] transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
             <span>{isHi ? 'मुख्य पृष्ठ' : 'Back to Home'}</span>
           </Link>
-
-          <div
-            className="inline-flex items-center gap-0.5 p-1 rounded-full bg-white border border-slate-200/90 shadow-2xs"
-            role="group"
-            aria-label="Language switcher"
-          >
-            <button
-              type="button"
-              onClick={() => { if (lang !== 'hi') toggleLang(); }}
-              className={`px-3 py-1 rounded-full text-xs transition-colors duration-150 cursor-pointer ${
-                isHi
-                  ? 'bg-[#0F172A] text-white font-semibold'
-                  : 'text-slate-600 hover:text-slate-900 font-medium'
-              }`}
-              aria-pressed={isHi}
-            >
-              हिन्दी
-            </button>
-            <button
-              type="button"
-              onClick={() => { if (lang !== 'en') toggleLang(); }}
-              className={`px-3 py-1 rounded-full text-xs transition-colors duration-150 cursor-pointer ${
-                !isHi
-                  ? 'bg-[#0F172A] text-white font-semibold'
-                  : 'text-slate-600 hover:text-slate-900 font-medium'
-              }`}
-              aria-pressed={!isHi}
-            >
-              EN
-            </button>
-          </div>
         </div>
 
         {/* Centered Form Wrapper */}
