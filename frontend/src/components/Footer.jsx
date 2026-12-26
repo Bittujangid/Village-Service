@@ -58,9 +58,9 @@ export default function Footer({
         aria-hidden="true"
       />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-6">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7 md:py-12">
         {/* Main Responsive Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-12 gap-8 md:gap-10">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-12 gap-5 md:gap-8">
 
           {/* Column 1: Portal Brand & Office Location */}
           <div className="sm:col-span-2 md:col-span-5 space-y-4">
@@ -78,7 +78,7 @@ export default function Footer({
               </div>
             </div>
 
-            <div className="inline-flex items-start gap-2.5 text-xs sm:text-sm text-slate-300 bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5 max-w-sm">
+            <div className="inline-flex items-start gap-2.5 text-xs sm:text-sm text-slate-300 bg-white/5 border border-white/10 rounded-xl px-3 py-2 md:px-3.5 md:py-2.5 max-w-sm">
               <MapPin className="w-4 h-4 text-indigo-300 shrink-0 mt-0.5" />
               <span className="leading-snug">
                 {isHi
@@ -93,7 +93,7 @@ export default function Footer({
             <h4 className="text-[11px] font-bold text-slate-400 tracking-[0.12em] uppercase">
               {isHi ? 'महत्वपूर्ण लिंक' : 'Quick Links'}
             </h4>
-            <ul className="space-y-2 text-sm">
+            <ul className="grid grid-cols-2 gap-x-4 gap-y-2 md:grid-cols-1 md:gap-y-2.5 text-sm">
               <li>
                 <button
                   type="button"
@@ -124,7 +124,7 @@ export default function Footer({
                   <span>{isHi ? 'जनप्रतिनिधि सूची' : 'Representatives'}</span>
                 </button>
               </li>
-              <li className="pt-1">
+              <li className="md:pt-1">
                 <button
                   type="button"
                   onClick={handleLogin}
@@ -147,7 +147,7 @@ export default function Footer({
                 <a
                   key={item.number}
                   href={`tel:${item.number}`}
-                  className="group flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 transition-colors"
+                  className="group flex items-center justify-between gap-2 p-2.5 md:p-3.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 transition-colors"
                 >
                   <div className="min-w-0">
                     <span className="block text-[11px] text-slate-400 truncate">
@@ -166,7 +166,7 @@ export default function Footer({
         </div>
 
         {/* Bottom Copyright Bar */}
-        <div className="mt-8 pt-5 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
+        <div className="mt-5 pt-4 md:mt-8 md:pt-5 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-1.5 text-xs text-slate-400">
           <p className="text-center sm:text-left">
             © {currentYear}{' '}
             {isHi
