@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const Complaint = require('../models/Complaint');
 const generateTrackingId = require('../utils/generateTrackingId');
 const { evaluateComplaintLocation } = require('../utils/geofence');
@@ -11,6 +12,29 @@ const MIN_DESCRIPTION_LENGTH = 10;
 const TOTAL_WARDS = 7;
 const DEFAULT_ADMIN_REMARKS = 'शिकायत दर्ज कर ली गई है।';
 const RESOLVED_STATUS_VALUES = ['resolved', 'Resolved', 'समाधान हो गया', 'समाधान पूर्ण', 'निस्तारित', 'समाधान', 'पूर्ण'];
+const CLOSED_STATUS_VALUES = [...RESOLVED_STATUS_VALUES, 'rejected', 'Rejected', 'अस्वीकृत'];
+const MAX_SIMILAR_RESULTS = 5;
+
+// Normalize a 10-digit Indian mobile number into "+91XXXXXXXXXX" format (or null if invalid)
+const normalizeIndianPhone = (rawPhone) => {
+  if (!rawPhone) {
+    return null;
+  }
+
+  let digits = rawPhone.toString().replace(/\D/g, '');
+  if (digits.length === 12 && digits.startsWith('91')) {
+    digits = digits.slice(2);
+  }
+
+  if (!INDIAN_PHONE_REGEX.test(digits)) {
+    return null;
+  }
+
+  return {
+    digits,
+    formatted: `+91${digits}`
+  };
+};
 
 // Validate and clean the form fields sent when creating a new complaint
 const validateComplaintInput = (body) => {
@@ -152,7 +176,10 @@ const createComplaint = async (req, res, next) => {
     // 4. Create a tracking ID that does not already exist in MongoDB
     const trackingId = await generateUniqueTrackingId();
 
-    // 5. Build and save the new complaint document in MongoDB
+    // 5. Build and save the new complaint document in MongoDB (submitter counts as first supporter)
+    const normalizedPhone = normalizeIndianPhone(complaintInput.phone);
+    const initialSupporters = normalizedPhone ? [normalizedPhone.formatted] : [];
+
     const newComplaint = new Complaint({
       trackingId,
       citizenName: complaintInput.citizenName,
@@ -164,7 +191,9 @@ const createComplaint = async (req, res, next) => {
       email: complaintInput.email,
       location: locationResult.location,
       status: 'pending',
-      adminRemarks: DEFAULT_ADMIN_REMARKS
+      adminRemarks: DEFAULT_ADMIN_REMARKS,
+      supportCount: 1,
+      supporters: initialSupporters
     });
 
     const savedComplaint = await newComplaint.save();
@@ -207,14 +236,22 @@ const trackComplaint = async (req, res, next) => {
     // 2. If the user entered a 10-digit mobile number, return all matching complaints (newest first)
     const isPhoneSearch = INDIAN_PHONE_REGEX.test(cleanedIdentifier);
     if (isPhoneSearch) {
-      const complaints = await Complaint.find({ phone: cleanedIdentifier }).sort({ createdAt: -1 });
+      const rawComplaints = await Complaint.find({ phone: cleanedIdentifier })
+        .select('-supporters')
+        .sort({ createdAt: -1 })
+        .lean();
 
-      if (!complaints || complaints.length === 0) {
+      if (!rawComplaints || rawComplaints.length === 0) {
         return res.status(404).json({
           success: false,
           message: 'शिकायत नहीं मिली। कृपया ट्रैकिंग आईडी या फ़ोन नंबर जांचें।'
         });
       }
+
+      const complaints = rawComplaints.map((doc) => ({
+        ...doc,
+        supportCount: Math.max(1, Number(doc.supportCount) || 1)
+      }));
 
       return res.status(200).json({
         success: true,
@@ -229,19 +266,26 @@ const trackComplaint = async (req, res, next) => {
     const escapedIdentifier = escapeRegexCharacters(cleanedIdentifier);
     const trackingIdPattern = new RegExp(`^#?${escapedIdentifier}$`, 'i');
 
-    const complaint = await Complaint.findOne({
+    const rawComplaint = await Complaint.findOne({
       $or: [
         { trackingId: trackingIdPattern },
         { phone: cleanedIdentifier }
       ]
-    });
+    })
+      .select('-supporters')
+      .lean();
 
-    if (!complaint) {
+    if (!rawComplaint) {
       return res.status(404).json({
         success: false,
         message: 'शिकायत नहीं मिली। कृपया ट्रैकिंग आईडी या फ़ोन नंबर जांचें।'
       });
     }
+
+    const complaint = {
+      ...rawComplaint,
+      supportCount: Math.max(1, Number(rawComplaint.supportCount) || 1)
+    };
 
     return res.status(200).json({
       success: true,
@@ -287,8 +331,177 @@ const getPublicStats = async (req, res, next) => {
   }
 };
 
+/**
+ * Return active (non-resolved, non-rejected) complaints in the same ward and category
+ * so citizens can support an existing issue instead of creating a duplicate.
+ * Route:  GET /api/complaints/similar?ward=...&category=...
+ * Access: Public
+ */
+const getSimilarComplaints = async (req, res) => {
+  try {
+    const rawWard = req.query.ward || req.query.wardNumber;
+    const rawCategory = req.query.category;
+    const parsedWard = parseInt(rawWard, 10);
+    const cleanCategory = rawCategory ? rawCategory.toString().trim() : '';
+
+    if (isNaN(parsedWard) || parsedWard < MIN_WARD_NUMBER || parsedWard > MAX_WARD_NUMBER || !cleanCategory) {
+      return res.status(400).json({
+        success: false,
+        message: 'वार्ड और श्रेणी दोनों आवश्यक हैं (Both valid ward and category are required)',
+        count: 0,
+        complaints: []
+      });
+    }
+
+    const matchingDocs = await Complaint.find({
+      wardNumber: parsedWard,
+      category: cleanCategory,
+      status: { $nin: CLOSED_STATUS_VALUES }
+    })
+      .select('trackingId wardNumber category description status supportCount createdAt')
+      .sort({ supportCount: -1, createdAt: -1 })
+      .limit(MAX_SIMILAR_RESULTS)
+      .lean();
+
+    // Safely default supportCount to 1 for older MongoDB records without the field
+    const complaints = matchingDocs.map((doc) => ({
+      _id: doc._id,
+      trackingId: doc.trackingId,
+      wardNumber: doc.wardNumber,
+      category: doc.category,
+      description: doc.description,
+      status: doc.status,
+      supportCount: Math.max(1, Number(doc.supportCount) || 1),
+      createdAt: doc.createdAt
+    }));
+
+    return res.status(200).json({
+      success: true,
+      count: complaints.length,
+      complaints
+    });
+  } catch (error) {
+    console.warn('[getSimilarComplaints] Lookup error:', error.message);
+    return res.status(500).json({
+      success: false,
+      message: 'समान शिकायतों की जांच नहीं हो सकी (Could not check similar complaints)',
+      count: 0,
+      complaints: []
+    });
+  }
+};
+
+/**
+ * Add a citizen's "+1 Support" vote to an existing active complaint.
+ * Prevents duplicate votes from the same mobile number using atomic $addToSet and $inc.
+ * Route:  POST /api/complaints/:id/support
+ * Access: Public
+ */
+const supportComplaint = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({
+        success: false,
+        message: 'अमान्य शिकायत आईडी (Invalid complaint ID)'
+      });
+    }
+
+    const phoneInfo = normalizeIndianPhone(req.body?.phone);
+    if (!phoneInfo) {
+      return res.status(400).json({
+        success: false,
+        message: 'कृपया 10 अंकों का वैध मोबाइल नंबर दर्ज करें (Please enter a valid 10-digit mobile number)'
+      });
+    }
+
+    const existingComplaint = await Complaint.findById(id).lean();
+    if (!existingComplaint) {
+      return res.status(404).json({
+        success: false,
+        message: 'शिकायत नहीं मिली (Complaint not found)'
+      });
+    }
+
+    if (CLOSED_STATUS_VALUES.includes(existingComplaint.status)) {
+      return res.status(400).json({
+        success: false,
+        message: 'बंद या समाधान हो चुकी शिकायत का समर्थन नहीं किया जा सकता (Cannot support a closed complaint)'
+      });
+    }
+
+    // Treat missing supporters/supportCount safely on older records
+    const existingSupporters = Array.isArray(existingComplaint.supporters)
+      ? existingComplaint.supporters
+      : [];
+
+    if (
+      existingSupporters.includes(phoneInfo.formatted) ||
+      existingComplaint.phone === phoneInfo.digits
+    ) {
+      return res.status(409).json({
+        success: false,
+        alreadySupported: true,
+        trackingId: existingComplaint.trackingId,
+        supportCount: Math.max(1, Number(existingComplaint.supportCount) || 1),
+        message: 'आप पहले ही इस समस्या का समर्थन कर चुके हैं। (You have already supported this issue.)'
+      });
+    }
+
+    // Initialize missing fields on older documents before running atomic $inc/$addToSet
+    if (typeof existingComplaint.supportCount !== 'number' || existingComplaint.supportCount < 1) {
+      await Complaint.updateOne(
+        { _id: id, $or: [{ supportCount: { $exists: false } }, { supportCount: { $lt: 1 } }] },
+        { $set: { supportCount: 1 } }
+      );
+    }
+
+    if (!Array.isArray(existingComplaint.supporters)) {
+      await Complaint.updateOne(
+        { _id: id, supporters: { $exists: false } },
+        { $set: { supporters: [] } }
+      );
+    }
+
+    const updated = await Complaint.findOneAndUpdate(
+      { _id: id, supporters: { $ne: phoneInfo.formatted } },
+      {
+        $addToSet: { supporters: phoneInfo.formatted },
+        $inc: { supportCount: 1 }
+      },
+      { new: true }
+    ).select('trackingId supportCount status');
+
+    if (!updated) {
+      return res.status(409).json({
+        success: false,
+        alreadySupported: true,
+        trackingId: existingComplaint.trackingId,
+        supportCount: Math.max(1, Number(existingComplaint.supportCount) || 1),
+        message: 'आप पहले ही इस समस्या का समर्थन कर चुके हैं। (You have already supported this issue.)'
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      trackingId: updated.trackingId,
+      supportCount: Math.max(1, Number(updated.supportCount) || 1),
+      message: 'आपका समर्थन दर्ज कर लिया गया है! (Your support has been recorded!)'
+    });
+  } catch (error) {
+    console.warn('[supportComplaint] Support update error:', error.message);
+    return res.status(500).json({
+      success: false,
+      message: 'समर्थन दर्ज करने में समस्या आई। कृपया पुनः प्रयास करें। (Failed to record support.)'
+    });
+  }
+};
+
 module.exports = {
   createComplaint,
   trackComplaint,
-  getPublicStats
+  getPublicStats,
+  getSimilarComplaints,
+  supportComplaint
 };

@@ -79,6 +79,17 @@ const complaintSchema = new mongoose.Schema(
       type: String,
       default: 'शिकायत दर्ज कर ली गई है।'
     },
+    // Number of citizens supporting this issue (submitter counts as 1)
+    supportCount: {
+      type: Number,
+      default: 1,
+      min: [1, 'Support count must be at least 1']
+    },
+    // Normalized "+91XXXXXXXXXX" mobile numbers to prevent duplicate +1 votes
+    supporters: {
+      type: [String],
+      default: []
+    },
     email: {
       type: String,
       default: '',

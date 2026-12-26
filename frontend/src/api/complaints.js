@@ -38,3 +38,30 @@ export const getPublicStats = async () => {
   const response = await api.get('/complaints/public-stats');
   return response.data;
 };
+
+/**
+ * Find active (non-resolved, non-rejected) complaints in the same ward and category
+ * so citizens can add "+1 Support" instead of submitting a duplicate complaint.
+ * @param {number|string} ward
+ * @param {string} category
+ * @returns {Promise}
+ */
+export const getSimilarComplaints = async (ward, category) => {
+  const response = await api.get('/complaints/similar', {
+    params: { ward, category },
+  });
+  return response.data;
+};
+
+/**
+ * Add a citizen's "+1 Support" vote to an existing active complaint
+ * @param {string} complaintId
+ * @param {string} phone - 10-digit Indian mobile number
+ * @returns {Promise}
+ */
+export const supportComplaint = async (complaintId, phone) => {
+  const response = await api.post(`/complaints/${encodeURIComponent(complaintId)}/support`, {
+    phone,
+  });
+  return response.data;
+};

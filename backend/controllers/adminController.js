@@ -422,16 +422,28 @@ const getComplaints = async (req, res, next) => {
     const page = Math.max(1, parseInt(req.query.page, 10) || 1);
     const limit = Math.max(1, parseInt(req.query.limit, 10) || 10);
 
-    // 2. Build MongoDB query filter from status, ward, and search parameters
+    // 2. Build MongoDB query filter and sort order (default newest first)
     const queryFilter = buildComplaintFilter(req.query);
+    const sortBy = (req.query.sortBy || '').toString().trim().toLowerCase();
+    const sortOrder =
+      sortBy === 'support' || sortBy === 'supportcount'
+        ? { supportCount: -1, createdAt: -1 }
+        : { createdAt: -1 };
 
-    // 3. Count matching complaints and fetch the requested page (newest first)
+    // 3. Count matching complaints and fetch the requested page
     const total = await Complaint.countDocuments(queryFilter);
     const totalPages = Math.ceil(total / limit) || 1;
-    const complaints = await Complaint.find(queryFilter)
-      .sort({ createdAt: -1 })
+    const rawComplaints = await Complaint.find(queryFilter)
+      .sort(sortOrder)
       .skip((page - 1) * limit)
-      .limit(limit);
+      .limit(limit)
+      .lean();
+
+    // Ensure older MongoDB records without supportCount still return a safe default of 1
+    const complaints = rawComplaints.map((item) => ({
+      ...item,
+      supportCount: Math.max(1, Number(item.supportCount) || 1)
+    }));
 
     // 4. Return list along with pagination metadata
     return res.status(200).json({

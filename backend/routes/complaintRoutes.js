@@ -13,6 +13,16 @@ router.post('/', upload.single('image'), complaintController.createComplaint);
 // @access  Public
 router.get('/public-stats', complaintController.getPublicStats);
 
+// @route   GET /api/complaints/similar
+// @desc    Find active complaints in the same ward and category to prevent duplicates
+// @access  Public
+router.get('/similar', complaintController.getSimilarComplaints);
+
+// @route   POST /api/complaints/:id/support
+// @desc    Add a "+1 Support" vote from a citizen mobile number to an existing complaint
+// @access  Public
+router.post('/:id/support', complaintController.supportComplaint);
+
 // @route   GET /api/complaints/track/:identifier
 // @desc    Track complaint status by tracking ID or phone number
 // @access  Public

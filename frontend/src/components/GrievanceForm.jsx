@@ -26,15 +26,18 @@ import {
   ClipboardList,
   UploadCloud,
   ShieldCheck,
+  ThumbsUp,
+  Users,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { RecaptchaVerifier, signInWithPhoneNumber } from 'firebase/auth';
 import { QRCodeSVG } from 'qrcode.react';
 import html2canvas from 'html2canvas';
 import { auth } from '../config/firebase';
-import { submitComplaint } from '../api/complaints';
+import { submitComplaint, getSimilarComplaints, supportComplaint } from '../api/complaints';
 import { generateAiDescription } from '../api/ai';
 import { useLang } from '../context/LanguageContext';
+import StatusBadge from './ui/StatusBadge';
 
 // Form defaults, validation limits, and OTP configuration
 const TOTAL_WARDS = 7;
@@ -516,7 +519,16 @@ const GrievanceForm = ({ onSuccessClose }) => {
   const [resendCooldown, setResendCooldown] = useState(0);
 
   const otpInputRef = useRef(null);
+  const phoneInputRef = useRef(null);
   const recaptchaVerifierRef = useRef(null);
+
+  // Duplicate complaint detection & "+1 Support" states
+  const [similarComplaints, setSimilarComplaints] = useState([]);
+  const [dismissedSimilarKey, setDismissedSimilarKey] = useState('');
+  const [supportingId, setSupportingId] = useState(null);
+  const [supportedReceipt, setSupportedReceipt] = useState(null);
+  const currentSimilarKey =
+    formData.ward && formData.category ? `${formData.ward}|${formData.category}` : '';
 
   // Clear and hide any Firebase reCAPTCHA verifier instance and floating badge
   const cleanupRecaptcha = () => {
@@ -844,6 +856,108 @@ const GrievanceForm = ({ onSuccessClose }) => {
 
     return undefined;
   }, [otpSent, isPhoneVerified]);
+
+  // Check for existing active complaints when both Ward and Category are chosen.
+  // Fails silently on network/API errors so submission is never blocked.
+  useEffect(() => {
+    if (!formData.ward || !formData.category) {
+      setSimilarComplaints([]);
+      setSupportedReceipt(null);
+      return undefined;
+    }
+
+    let isCancelled = false;
+
+    const loadSimilar = async () => {
+      try {
+        const res = await getSimilarComplaints(formData.ward, formData.category);
+        if (isCancelled) return;
+
+        const list = Array.isArray(res?.complaints) ? res.complaints : [];
+        setSimilarComplaints(list);
+      } catch (err) {
+        if (!isCancelled) {
+          console.warn('Similar complaints check skipped:', err?.message);
+          setSimilarComplaints([]);
+        }
+      }
+    };
+
+    setSupportedReceipt(null);
+    loadSimilar();
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [formData.ward, formData.category]);
+
+  // Record a citizen's "+1 Support" vote on an existing complaint instead of filing a duplicate
+  const handleSupportSimilar = async (item) => {
+    const cleanPhone = formData.phone.trim();
+
+    if (!cleanPhone || !PHONE_REGEX.test(cleanPhone)) {
+      const phonePrompt = isHi
+        ? 'समर्थन जोड़ने के लिए कृपया पहले अपना 10 अंकों का मोबाइल नंबर दर्ज करें।'
+        : 'Please enter your 10-digit mobile number first to support this issue.';
+      setErrors((prev) => ({ ...prev, phone: phonePrompt }));
+      toast(phonePrompt, { icon: '📱' });
+      phoneInputRef.current?.focus();
+      phoneInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+
+    const complaintId = item._id || item.id;
+    setSupportingId(complaintId);
+
+    try {
+      const res = await supportComplaint(complaintId, cleanPhone);
+      const updatedCount = Math.max(1, Number(res?.supportCount) || (Number(item.supportCount) || 1) + 1);
+      const trackingId = res?.trackingId || item.trackingId;
+
+      setSimilarComplaints((prev) =>
+        prev.map((c) => ((c._id || c.id) === complaintId ? { ...c, supportCount: updatedCount } : c))
+      );
+      setSupportedReceipt({
+        trackingId,
+        supportCount: updatedCount,
+        alreadySupported: false,
+      });
+
+      toast.success(
+        isHi
+          ? `समर्थन दर्ज! ट्रैकिंग ID: #${trackingId}`
+          : `Support added! Tracking ID: #${trackingId}`
+      );
+    } catch (err) {
+      const statusCode = err?.response?.status;
+      const errData = err?.response?.data;
+
+      if (statusCode === 409 || errData?.alreadySupported) {
+        const trackingId = errData?.trackingId || item.trackingId;
+        const count = Math.max(1, Number(errData?.supportCount) || Number(item.supportCount) || 1);
+        setSupportedReceipt({
+          trackingId,
+          supportCount: count,
+          alreadySupported: true,
+        });
+        toast(
+          isHi
+            ? `आप पहले ही शिकायत #${trackingId} का समर्थन कर चुके हैं।`
+            : `You have already supported complaint #${trackingId}.`,
+          { icon: 'ℹ️' }
+        );
+      } else {
+        toast.error(
+          errData?.message ||
+            (isHi
+              ? 'समर्थन दर्ज नहीं हो सका। आप नई शिकायत दर्ज कर सकते हैं।'
+              : 'Could not record support. You can continue filing a new complaint.')
+        );
+      }
+    } finally {
+      setSupportingId(null);
+    }
+  };
 
   // Initialize a fresh invisible Firebase RecaptchaVerifier for SMS OTP
   const initRecaptchaVerifier = () => {
@@ -1295,6 +1409,10 @@ const GrievanceForm = ({ onSuccessClose }) => {
     setLocationCoords(null);
     setLocationErrorCode(null);
     setLocationStatus('idle');
+    setSimilarComplaints([]);
+    setDismissedSimilarKey('');
+    setSupportingId(null);
+    setSupportedReceipt(null);
     requestUserLocation();
   };
 
@@ -1627,6 +1745,7 @@ const GrievanceForm = ({ onSuccessClose }) => {
                 +91
               </span>
               <input
+                ref={phoneInputRef}
                 id="grievance-phone"
                 type="tel"
                 inputMode="numeric"
@@ -1916,6 +2035,133 @@ const GrievanceForm = ({ onSuccessClose }) => {
             )}
           </div>
         </section>
+
+        {/* Duplicate Detection & "+1 Support" Prompt (shown when matching active issues exist) */}
+        {(supportedReceipt ||
+          (similarComplaints.length > 0 && dismissedSimilarKey !== currentSimilarKey)) && (
+          <div className="rounded-2xl border border-amber-200 bg-amber-50/80 p-4 space-y-3">
+            {supportedReceipt ? (
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-start gap-2.5 min-w-0">
+                  <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+                  <div className="text-xs sm:text-sm text-slate-800 leading-snug">
+                    <p className="font-bold text-emerald-800">
+                      {supportedReceipt.alreadySupported
+                        ? (isHi ? 'आप पहले ही इस समस्या का समर्थन कर चुके हैं' : 'You have already supported this issue')
+                        : (isHi ? 'आपका +1 समर्थन दर्ज कर लिया गया है!' : 'Your +1 support has been recorded!')}
+                    </p>
+                    <p className="text-xs text-slate-700 mt-1">
+                      {isHi ? (
+                        <>
+                          ट्रैकिंग आईडी:{' '}
+                          <span className="font-mono font-bold text-[#0F172A]">
+                            #{supportedReceipt.trackingId}
+                          </span>{' '}
+                          • कुल {supportedReceipt.supportCount} लोगों का समर्थन। इस आईडी से आप स्थिति कभी भी जांच सकते हैं।
+                        </>
+                      ) : (
+                        <>
+                          Tracking ID:{' '}
+                          <span className="font-mono font-bold text-[#0F172A]">
+                            #{supportedReceipt.trackingId}
+                          </span>{' '}
+                          • {supportedReceipt.supportCount}{' '}
+                          {supportedReceipt.supportCount === 1 ? 'supporter' : 'supporters'}. You can track progress anytime with this ID.
+                        </>
+                      )}
+                    </p>
+                  </div>
+                </div>
+                {onSuccessClose && (
+                  <button
+                    type="button"
+                    onClick={onSuccessClose}
+                    className="px-3.5 py-2 rounded-xl bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-semibold shrink-0 cursor-pointer transition-colors"
+                  >
+                    {isHi ? 'बंद करें' : 'Done'}
+                  </button>
+                )}
+              </div>
+            ) : (
+              <>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="w-7 h-7 rounded-lg bg-amber-100 border border-amber-200 text-amber-800 flex items-center justify-center shrink-0">
+                      <Users className="w-4 h-4" />
+                    </span>
+                    <h4 className="text-xs sm:text-[13px] font-bold text-amber-950">
+                      {isHi
+                        ? 'इस वार्ड में यह समस्या पहले से दर्ज है:'
+                        : 'Similar issue(s) already reported in this ward:'}
+                    </h4>
+                  </div>
+                </div>
+
+                <div className="space-y-2.5">
+                  {similarComplaints.map((sim) => {
+                    const simId = sim._id || sim.id;
+                    const simSupportCount = Math.max(1, Number(sim.supportCount) || 1);
+                    const isThisSupporting = supportingId === simId;
+
+                    return (
+                      <div
+                        key={simId}
+                        className="bg-white rounded-xl border border-amber-200/80 p-3 space-y-2.5"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-mono text-xs font-bold text-[#0F172A]">
+                            #{sim.trackingId}
+                          </span>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <StatusBadge status={sim.status} className="text-[10px] px-2 py-0.5" />
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                              <ThumbsUp className="w-3 h-3 text-[#0F172A] shrink-0" />
+                              <span>
+                                {isHi
+                                  ? `${simSupportCount} लोगों का समर्थन`
+                                  : `${simSupportCount} ${simSupportCount === 1 ? 'supporter' : 'supporters'}`}
+                              </span>
+                            </span>
+                          </div>
+                        </div>
+
+                        <p className="text-xs text-slate-700 line-clamp-2 leading-relaxed">
+                          {sim.description}
+                        </p>
+
+                        <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                          <button
+                            type="button"
+                            disabled={Boolean(supportingId)}
+                            onClick={() => handleSupportSimilar(sim)}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0F172A] hover:bg-[#1E293B] disabled:opacity-60 text-white text-xs font-semibold transition-colors cursor-pointer disabled:cursor-not-allowed"
+                          >
+                            {isThisSupporting ? (
+                              <RefreshCw className="w-3.5 h-3.5 animate-spin shrink-0" />
+                            ) : (
+                              <ThumbsUp className="w-3.5 h-3.5 text-indigo-300 shrink-0" />
+                            )}
+                            <span>
+                              {isHi ? '+1 मुझे भी यह समस्या है' : '+1 I also have this issue'}
+                            </span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => setDismissedSimilarKey(currentSimilarKey)}
+                            className="inline-flex items-center px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors cursor-pointer"
+                          >
+                            {isHi ? 'मेरी समस्या अलग है' : 'My issue is different'}
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+          </div>
+        )}
 
         {/* Section 03: Evidence & Details */}
         <section className="rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4 sm:p-5 space-y-5">

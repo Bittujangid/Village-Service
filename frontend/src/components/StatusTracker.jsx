@@ -15,7 +15,8 @@ import {
   Phone,
   Info,
   RefreshCw,
-  ArrowRight
+  ArrowRight,
+  Users
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { trackComplaint } from '../api/complaints';
@@ -317,6 +318,28 @@ const StatusTracker = ({ initialQuery = '' }) => {
 
             <StatusBadge status={complaint.status} />
           </div>
+
+          {/* Citizen Support Badge */}
+          {(() => {
+            const supportCount = Math.max(1, Number(complaint.supportCount) || 1);
+            const isHighSupport = supportCount >= 5;
+            return (
+              <div
+                className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold border ${
+                  isHighSupport
+                    ? 'bg-amber-50 text-amber-800 border-amber-200'
+                    : 'bg-slate-100 text-slate-700 border-slate-200'
+                }`}
+              >
+                <Users className={`w-3.5 h-3.5 shrink-0 ${isHighSupport ? 'text-amber-600' : 'text-[#0F172A]'}`} />
+                <span>
+                  {lang === 'hi'
+                    ? `${supportCount} नागरिकों ने इस समस्या का समर्थन किया है`
+                    : `${supportCount} ${supportCount === 1 ? 'citizen' : 'citizens'} supporting this issue`}
+                </span>
+              </div>
+            );
+          })()}
 
           {/* Stepper Visualizer */}
           <div className="px-1 sm:px-4">

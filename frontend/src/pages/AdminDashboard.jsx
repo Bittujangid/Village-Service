@@ -33,6 +33,8 @@ import {
   MessageCircle,
   ShieldCheck,
   AlertTriangle,
+  ThumbsUp,
+  ArrowUpDown,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
@@ -260,6 +262,34 @@ const LocationBadge = ({ location, isHi, compact = false }) => {
   );
 };
 
+// Displays citizen "+1 Support" count with a highlight badge for high-support issues (>= 5)
+const SupportBadge = ({ supportCount, isHi, showLabel = false }) => {
+  const count = Math.max(1, Number(supportCount) || 1);
+  const isHighPriority = count >= 5;
+
+  if (isHighPriority) {
+    return (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-300 whitespace-nowrap">
+        <Flame className="w-3 h-3 text-amber-600 shrink-0" />
+        <span className="tabular-nums">{count}</span>
+        {showLabel && (
+          <span>{isHi ? 'उच्च प्राथमिकता' : 'High Priority'}</span>
+        )}
+      </span>
+    );
+  }
+
+  return (
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 whitespace-nowrap">
+      <ThumbsUp className="w-3 h-3 text-slate-500 shrink-0" />
+      <span className="tabular-nums">{count}</span>
+      {showLabel && (
+        <span>{isHi ? 'समर्थन' : (count === 1 ? 'supporter' : 'supporters')}</span>
+      )}
+    </span>
+  );
+};
+
 // Mobile card list showing compact summary rows; clicking opens the full detail drawer
 const ComplaintMobileList = ({ complaints, isHi, onSelectComplaint }) => (
   <div className="md:hidden p-3 bg-slate-50/70">
@@ -285,11 +315,14 @@ const ComplaintMobileList = ({ complaints, isHi, onSelectComplaint }) => (
             }}
             className="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden transition-transform duration-150 active:scale-[0.99] cursor-pointer hover:border-slate-300"
           >
-            {/* Card header: Tracking ID + Date */}
+            {/* Card header: Tracking ID + Support Count + Date */}
             <div className="px-3.5 py-2 border-b border-slate-100 flex items-center justify-between gap-2 bg-slate-50/60">
-              <span className="font-mono text-xs font-bold text-[#0F172A] truncate">
-                #{item.trackingId || id}
-              </span>
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className="font-mono text-xs font-bold text-[#0F172A] truncate">
+                  #{item.trackingId || id}
+                </span>
+                <SupportBadge supportCount={item.supportCount} isHi={isHi} />
+              </div>
               <span className="text-[11px] text-slate-500 whitespace-nowrap shrink-0">
                 {formatDashboardDate(item.createdAt, isHi)}
               </span>
@@ -350,7 +383,7 @@ const ComplaintDesktopTable = ({
   onViewImage,
 }) => (
   <div className="hidden md:block overflow-x-auto">
-    <table className="w-full text-left border-collapse min-w-[960px]">
+    <table className="w-full text-left border-collapse min-w-[1060px]">
       <thead>
         <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
           <th className="py-3 px-2.5 whitespace-nowrap">{isHi ? 'ट्रैकिंग आईडी' : 'Tracking ID'}</th>
@@ -359,6 +392,7 @@ const ComplaintDesktopTable = ({
           <th className="py-3 px-2.5 whitespace-nowrap">{isHi ? 'वार्ड' : 'Ward'}</th>
           <th className="py-3 px-2.5 whitespace-nowrap">{isHi ? 'लोकेशन' : 'Location'}</th>
           <th className="py-3 px-2.5 whitespace-nowrap">{isHi ? 'श्रेणी' : 'Category'}</th>
+          <th className="py-3 px-2.5 whitespace-nowrap">{isHi ? 'समर्थन / प्राथमिकता' : 'Support / Priority'}</th>
           <th className="py-3 px-2.5 whitespace-nowrap">{isHi ? 'फोटो' : 'Photo'}</th>
           <th className="py-3 px-2.5 whitespace-nowrap">{isHi ? 'दिनांक' : 'Date'}</th>
           <th className="py-3 px-2.5 whitespace-nowrap">{isHi ? 'स्थिति' : 'Status'}</th>
@@ -416,6 +450,11 @@ const ComplaintDesktopTable = ({
               {/* Category */}
               <td className="py-3 px-2.5 text-xs font-medium text-slate-700">
                 {getCategoryDisplay(item.category, lang)}
+              </td>
+
+              {/* Support / Priority Count */}
+              <td className="py-3 px-2.5 whitespace-nowrap">
+                <SupportBadge supportCount={item.supportCount} isHi={isHi} showLabel />
               </td>
 
               {/* Evidence Photo Thumbnail / Lightbox Trigger */}
@@ -588,6 +627,10 @@ const ComplaintDetailDrawer = ({
             <div className="flex items-center justify-between gap-3">
               <span className="text-slate-500 font-medium">{isHi ? 'स्थिति' : 'Status'}</span>
               <StatusBadge status={complaint.status} />
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-slate-500 font-medium">{isHi ? 'समर्थन / प्राथमिकता' : 'Support / Priority'}</span>
+              <SupportBadge supportCount={complaint.supportCount} isHi={isHi} showLabel />
             </div>
           </div>
 
@@ -806,6 +849,7 @@ const AdminDashboard = () => {
   const [loadingComplaints, setLoadingComplaints] = useState(false);
   const [statusFilter, setStatusFilter] = useState('');
   const [wardFilter, setWardFilter] = useState('');
+  const [sortBy, setSortBy] = useState('newest'); // 'newest' | 'support'
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
@@ -965,20 +1009,23 @@ const AdminDashboard = () => {
     }
   };
 
-  // Fetch paginated complaints list with optional ward/status overrides
+  // Fetch paginated complaints list with optional ward/status/sort overrides
   const fetchComplaintsList = async (
     pageNumber = 1,
     wardOverride = null,
-    statusOverride = null
+    statusOverride = null,
+    sortOverride = null
   ) => {
     try {
       setLoadingComplaints(true);
       const params = { page: pageNumber, limit: 10 };
       const activeWard = wardOverride !== null ? wardOverride : wardFilter;
       const activeStatus = statusOverride !== null ? statusOverride : statusFilter;
+      const activeSort = sortOverride !== null ? sortOverride : sortBy;
 
       if (activeStatus) params.status = activeStatus;
       if (activeWard) params.wardNumber = activeWard;
+      if (activeSort === 'support') params.sortBy = 'support';
 
       const data = await getComplaints(params);
       const items = Array.isArray(data)
@@ -990,7 +1037,7 @@ const AdminDashboard = () => {
         setTotalPages(data?.totalPages || data?.pages || 1);
         setTotalComplaints(data?.total || data?.pagination?.total || items.length);
 
-        if (!activeStatus && !activeWard && pageNumber === 1) {
+        if (!activeStatus && !activeWard && activeSort === 'newest' && pageNumber === 1) {
           try {
             sessionStorage.setItem('cached_admin_complaints', JSON.stringify(items));
           } catch {
@@ -1077,12 +1124,12 @@ const AdminDashboard = () => {
     fetchWardAnalyticsData();
   }, []);
 
-  // Re-fetch complaints whenever filter, page, or tab changes
+  // Re-fetch complaints whenever filter, sort order, page, or tab changes
   useEffect(() => {
     if (activeTab === 'complaints' || activeTab === 'grievances') {
-      fetchComplaintsList(page, wardFilter, statusFilter);
+      fetchComplaintsList(page, wardFilter, statusFilter, sortBy);
     }
-  }, [wardFilter, statusFilter, page, activeTab]);
+  }, [wardFilter, statusFilter, sortBy, page, activeTab]);
 
   // Refresh all dashboard panels at once
   const handleRefreshAll = () => {
@@ -1627,15 +1674,52 @@ const AdminDashboard = () => {
 
               {/* Complaints List Card (Mobile Summary Cards + Desktop Table) */}
               <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
-                <div className="px-4 sm:px-5 py-3.5 border-b border-slate-200/80 flex items-center justify-between gap-3">
-                  <div>
-                    <h2 className="text-base sm:text-lg font-bold text-[#0F172A] tracking-tight">
+                <div className="px-4 sm:px-5 py-3.5 border-b border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <h2 className="text-base sm:text-lg font-bold text-[#0F172A] tracking-tight truncate">
                       {isHi ? 'शिकायत निवारण सूची' : 'Complaint Redressal List'}
                     </h2>
+                    <span className="text-xs font-semibold text-slate-600 bg-slate-100 px-2.5 py-0.5 rounded-full tabular-nums shrink-0">
+                      {isHi ? `कुल: ${totalComplaints}` : `Total: ${totalComplaints}`}
+                    </span>
                   </div>
-                  <span className="text-xs font-semibold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-full tabular-nums shrink-0">
-                    {isHi ? `कुल: ${totalComplaints}` : `Total: ${totalComplaints}`}
-                  </span>
+
+                  {/* Sort Toggle: Newest First vs Most Supported */}
+                  <div
+                    className="inline-flex items-center gap-1 p-1 rounded-full bg-slate-100 border border-slate-200/80 self-start sm:self-auto shrink-0"
+                    role="group"
+                    aria-label={isHi ? 'क्रम बदलें' : 'Sort complaints'}
+                  >
+                    <ArrowUpDown className="w-3.5 h-3.5 text-slate-400 ml-1.5 shrink-0" aria-hidden="true" />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPage(1);
+                        setSortBy('newest');
+                      }}
+                      className={`px-2.5 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                        sortBy === 'newest'
+                          ? 'bg-[#0F172A] text-white'
+                          : 'text-slate-600 hover:text-[#0F172A]'
+                      }`}
+                    >
+                      {isHi ? 'नवीनतम पहले' : 'Newest First'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPage(1);
+                        setSortBy('support');
+                      }}
+                      className={`px-2.5 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                        sortBy === 'support'
+                          ? 'bg-[#0F172A] text-white'
+                          : 'text-slate-600 hover:text-[#0F172A]'
+                      }`}
+                    >
+                      {isHi ? 'सर्वाधिक समर्थित' : 'Most Supported'}
+                    </button>
+                  </div>
                 </div>
 
                 {loadingComplaints && complaints.length === 0 ? (
