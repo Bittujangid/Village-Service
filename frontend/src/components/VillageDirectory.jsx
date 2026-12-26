@@ -267,15 +267,15 @@ const VillageDirectory = () => {
             </div>
           </div>
 
-          {/* Smooth Expandable Inline Directory Panel (GPU-friendly grid-rows transition) */}
+          {/* Smooth Expandable Inline Directory Panel (grid-rows transition, GPU-friendly fade) */}
           <div
             id="panchayat-directory-panel"
-            className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            className={`grid will-change-[grid-template-rows] transition-[grid-template-rows,opacity] duration-[250ms] ease-out ${
               isExpanded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
             }`}
             aria-hidden={!isExpanded}
           >
-            <div className="overflow-hidden">
+            <div className="min-h-0 overflow-hidden">
               <div className="px-5 sm:px-6 pb-6 pt-5 border-t border-slate-200/80 bg-slate-50/60 space-y-5">
 
                 {/* Featured Sarpanch Card (Charcoal Navy Highlight) */}
@@ -368,7 +368,7 @@ const VillageDirectory = () => {
                       return (
                         <div
                           key={rep.id || idx}
-                          className="bg-white rounded-xl p-4 border border-slate-200/90 shadow-2xs hover:-translate-y-0.5 hover:shadow-md hover:border-slate-300 transition-[transform,box-shadow,border-color] duration-200 flex flex-col gap-3"
+                          className="bg-white rounded-xl p-4 border border-slate-200/90 shadow-2xs hover:-translate-y-0.5 hover:shadow-md hover:border-slate-300 transition-transform duration-200 flex flex-col gap-3"
                         >
                           <div className="flex items-start justify-between gap-2.5">
                             <div className="flex items-center gap-3 min-w-0">

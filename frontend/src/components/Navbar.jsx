@@ -302,18 +302,18 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
         }`}
         aria-hidden={!mobileMenuOpen}
       >
-        {/* Backdrop overlay */}
+        {/* Backdrop overlay (opacity-only, no backdrop-blur for smooth 60fps on Android) */}
         <div
-          className={`fixed inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity duration-300 ease-in-out ${
+          className={`fixed inset-0 bg-slate-950/55 transition-opacity duration-300 ease-out ${
             mobileMenuOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
           }`}
           onClick={() => setMobileMenuOpen(false)}
           aria-hidden="true"
         />
 
-        {/* Drawer Panel */}
+        {/* Drawer Panel (GPU transform-only slide) */}
         <div
-          className={`fixed right-0 top-0 h-full w-[82%] max-w-xs bg-white shadow-2xl transform transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          className={`fixed right-0 top-0 h-full w-[82%] max-w-xs bg-white shadow-2xl transform will-change-transform transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             mobileMenuOpen ? 'translate-x-0' : 'translate-x-full'
           }`}
         >
@@ -357,7 +357,7 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
                   <button
                     type="button"
                     onClick={() => { if (lang !== 'hi') toggleLang(); }}
-                    className={`flex-1 py-2 px-3 text-xs rounded-full transition-all flex items-center justify-center cursor-pointer ${
+                    className={`flex-1 py-2 px-3 text-xs rounded-full transition-colors duration-150 flex items-center justify-center cursor-pointer ${
                       lang === 'hi'
                         ? 'bg-white text-blue-900 shadow-sm font-semibold'
                         : 'text-slate-600 hover:text-slate-900 font-medium'
@@ -368,7 +368,7 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
                   <button
                     type="button"
                     onClick={() => { if (lang !== 'en') toggleLang(); }}
-                    className={`flex-1 py-2 px-3 text-xs rounded-full transition-all flex items-center justify-center cursor-pointer ${
+                    className={`flex-1 py-2 px-3 text-xs rounded-full transition-colors duration-150 flex items-center justify-center cursor-pointer ${
                       lang === 'en'
                         ? 'bg-white text-blue-900 shadow-sm font-semibold'
                         : 'text-slate-600 hover:text-slate-900 font-medium'
@@ -392,7 +392,7 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
                         setMobileMenuOpen(false);
                         onOpenGrievance();
                       }}
-                      className={`w-full px-3 py-2.5 rounded-xl hover:bg-slate-50 transition-all duration-300 delay-75 flex items-center justify-between text-slate-800 font-semibold text-sm cursor-pointer ${
+                      className={`w-full px-3 py-2.5 rounded-xl hover:bg-slate-50 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] delay-75 flex items-center justify-between text-slate-800 font-semibold text-sm cursor-pointer ${
                         mobileMenuOpen ? 'translate-x-0 opacity-100' : 'translate-x-4 opacity-0'
                       }`}
                     >
@@ -413,7 +413,7 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
                         setMobileMenuOpen(false);
                         onOpenTrack();
                       }}
-                      className={`w-full px-3 py-2.5 rounded-xl hover:bg-slate-50 transition-all duration-300 delay-100 flex items-center justify-between text-slate-800 font-semibold text-sm cursor-pointer ${
+                      className={`w-full px-3 py-2.5 rounded-xl hover:bg-slate-50 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] delay-100 flex items-center justify-between text-slate-800 font-semibold text-sm cursor-pointer ${
                         mobileMenuOpen ? 'translate-x-0 opacity-100' : 'translate-x-4 opacity-0'
                       }`}
                     >
@@ -430,7 +430,7 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
                   <a
                     href="#directory"
                     onClick={() => setMobileMenuOpen(false)}
-                    className={`w-full px-3 py-2.5 rounded-xl hover:bg-slate-50 transition-all duration-300 delay-150 flex items-center justify-between text-slate-800 font-semibold text-sm ${
+                    className={`w-full px-3 py-2.5 rounded-xl hover:bg-slate-50 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] delay-150 flex items-center justify-between text-slate-800 font-semibold text-sm ${
                       mobileMenuOpen ? 'translate-x-0 opacity-100' : 'translate-x-4 opacity-0'
                     }`}
                   >
@@ -451,7 +451,7 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
                       setMobileMenuOpen(false);
                       handleRefresh();
                     }}
-                    className={`w-full px-3 py-2.5 rounded-xl hover:bg-slate-50 transition-all duration-300 delay-200 flex items-center justify-between text-slate-800 font-semibold text-sm cursor-pointer ${
+                    className={`w-full px-3 py-2.5 rounded-xl hover:bg-slate-50 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] delay-200 flex items-center justify-between text-slate-800 font-semibold text-sm cursor-pointer ${
                       mobileMenuOpen ? 'translate-x-0 opacity-100' : 'translate-x-4 opacity-0'
                     }`}
                   >
