@@ -69,8 +69,8 @@ const WardCharts = ({ wardBreakdown = [], categoryDistribution = [] }) => {
   // Prepare bar chart data for Wards 1 to 7
   const barData = wardBreakdown.map((w) => ({
     name: isHi ? `वार्ड ${w.wardNumber}` : `Ward ${w.wardNumber}`,
-    [isHi ? 'निस्तारित' : 'Solved']: w.resolved,
-    [isHi ? 'प्रगति पर' : 'In Progress']: w.inProgress,
+    [isHi ? 'समाधान हो गया' : 'Resolved']: w.resolved,
+    [isHi ? 'प्रक्रियाधीन' : 'In Action']: w.inProgress,
     [isHi ? 'लंबित' : 'Pending']: w.pending,
   }));
 
@@ -125,13 +125,13 @@ const WardCharts = ({ wardBreakdown = [], categoryDistribution = [] }) => {
                 iconType="circle"
               />
               <Bar 
-                dataKey={isHi ? 'निस्तारित' : 'Solved'} 
+                dataKey={isHi ? 'समाधान हो गया' : 'Resolved'} 
                 fill="#059669" 
                 radius={[4, 4, 0, 0]} 
               />
               <Bar 
-                dataKey={isHi ? 'प्रगति पर' : 'In Progress'} 
-                fill="#3b82f6" 
+                dataKey={isHi ? 'प्रक्रियाधीन' : 'In Action'} 
+                fill="#4f46e5" 
                 radius={[4, 4, 0, 0]} 
               />
               <Bar 

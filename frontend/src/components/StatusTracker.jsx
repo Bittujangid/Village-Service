@@ -23,6 +23,7 @@ import StepperStatus from './ui/StepperStatus';
 import StatusBadge from './ui/StatusBadge';
 import LoadingSpinner from './ui/LoadingSpinner';
 import { useLang } from '../context/LanguageContext';
+import { getStatusMeta, STATUS_KEYS } from '../utils/complaintStatus';
 
 const StatusTracker = ({ initialQuery = '' }) => {
   const { lang, t } = useLang();
@@ -281,9 +282,9 @@ const StatusTracker = ({ initialQuery = '' }) => {
                 key={c.trackingId || idx}
                 type="button"
                 onClick={() => setComplaint(c)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                   complaint?.trackingId === c.trackingId
-                    ? 'bg-blue-900 text-white shadow-xs'
+                    ? 'bg-[#0F172A] text-white shadow-xs'
                     : 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50'
                 }`}
               >
@@ -304,7 +305,7 @@ const StatusTracker = ({ initialQuery = '' }) => {
                 <span className="text-xs uppercase font-extrabold text-slate-400">
                   {lang === 'hi' ? 'ट्रैकिंग ID:' : 'Tracking ID:'}
                 </span>
-                <span className="text-lg sm:text-xl font-black text-blue-900 font-mono">
+                <span className="text-lg sm:text-xl font-black text-[#0F172A] font-mono">
                   #{complaint.trackingId || complaint.id}
                 </span>
               </div>
@@ -391,40 +392,25 @@ const StatusTracker = ({ initialQuery = '' }) => {
             </div>
           )}
 
-          {/* Admin Remarks Box */}
+          {/* Status-matched Official Remark / Note Card */}
           {(() => {
-            const normalizedStatus = (complaint.status || '').toString().toLowerCase().trim();
-            const isRejected = normalizedStatus === 'rejected' || normalizedStatus === 'अस्वीकृत';
+            const isHi = lang === 'hi';
+            const meta = getStatusMeta(complaint.status, isHi);
+            const isRejected = meta.key === STATUS_KEYS.REJECTED;
+            const remarkText = (complaint.adminRemarks || '').trim();
+
             return (
-              <div
-                className={
-                  isRejected
-                    ? 'p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900'
-                    : 'p-4 rounded-2xl bg-amber-50/90 border border-amber-200 text-amber-900'
-                }
-              >
-                <div
-                  className={`flex items-center gap-2 font-bold text-sm mb-1 ${
-                    isRejected ? 'text-rose-800' : 'text-amber-900'
-                  }`}
-                >
-                  <MessageSquare
-                    className={`w-4 h-4 ${isRejected ? 'text-rose-600' : 'text-amber-700'}`}
-                  />
+              <div className={`p-4 rounded-2xl border ${meta.remarkBoxClasses}`}>
+                <div className={`flex items-center gap-2 font-bold text-sm mb-1.5 ${meta.remarkHeadingClasses}`}>
+                  <MessageSquare className={`w-4 h-4 shrink-0 ${meta.remarkIconColor}`} />
                   <span>
                     {isRejected
-                      ? (lang === 'hi' ? 'अस्वीकृति का कारण' : 'Reason for Rejection')
-                      : t.officerRemarks}:
+                      ? (isHi ? 'अस्वीकृति का कारण' : 'Reason for Rejection')
+                      : (isHi ? 'आधिकारिक टिप्पणी / नोट' : 'Official Remark / Note')}
                   </span>
                 </div>
-                <p
-                  className={`text-xs sm:text-sm font-medium pl-6 leading-relaxed ${
-                    isRejected ? 'text-rose-900' : 'text-amber-950'
-                  }`}
-                >
-                  {complaint.adminRemarks || (lang === 'hi'
-                    ? 'आपकी शिकायत संबंधित विभाग के संज्ञान में है। जल्द ही आवश्यक कार्रवाई की जाएगी।'
-                    : 'Your complaint is under review with the concerned authority. Necessary action will be taken shortly.')}
+                <p className="text-xs sm:text-sm font-medium pl-6 leading-relaxed whitespace-pre-wrap">
+                  {remarkText || meta.defaultRemark}
                 </p>
               </div>
             );

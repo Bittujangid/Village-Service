@@ -30,11 +30,23 @@ const LOCKED_ACCOUNT_MESSAGE =
   'सुरक्षा कारणों से लॉगिन 15 मिनट के लिए लॉक कर दिया गया है। कृपया 15 मिनट बाद पुनः प्रयास करें। (Too many failed attempts. Account locked for 15 minutes.)';
 
 // Complaint status and ward analytics constants
-const STATUS_PENDING = 'Pending';
-const STATUS_IN_PROGRESS = 'In Progress';
-const STATUS_RESOLVED = 'Resolved';
-const STATUS_REJECTED = 'Rejected';
-const IN_PROGRESS_ALIASES = ['in-progress', 'in_progress', 'in progress'];
+const STATUS_PENDING = 'pending';
+const STATUS_UNDER_REVIEW = 'under_review';
+const STATUS_SCHEDULED = 'scheduled';
+const STATUS_FORWARDED = 'forwarded';
+const STATUS_RESOLVED = 'resolved';
+const STATUS_REJECTED = 'rejected'; // kept for backward compatibility with older records
+
+// Map each canonical status to all database aliases (new + legacy English/Hindi)
+const STATUS_QUERY_ALIASES = {
+  [STATUS_PENDING]: ['pending', 'Pending', 'लंबित'],
+  [STATUS_UNDER_REVIEW]: ['under_review', 'Under Review', 'under review', 'जांच में / सत्यापित', 'समीक्षाधीन', 'समीक्षा'],
+  [STATUS_SCHEDULED]: ['scheduled', 'Scheduled', 'In Progress', 'in-progress', 'in_progress', 'in progress', 'योजना में शामिल', 'प्रगति पर', 'जारी'],
+  [STATUS_FORWARDED]: ['forwarded', 'Forwarded', 'विभाग को भेजा गया'],
+  [STATUS_RESOLVED]: ['resolved', 'Resolved', 'समाधान हो गया', 'समाधान पूर्ण', 'निस्तारित', 'समाधान', 'पूर्ण'],
+  [STATUS_REJECTED]: ['rejected', 'Rejected', 'अस्वीकृत']
+};
+
 const TOTAL_WARDS = 7;
 const DEFAULT_CATEGORY = 'अन्य';
 const EMPTY_CATEGORY_LABEL = 'कोई नहीं';
@@ -42,51 +54,27 @@ const DEFAULT_AVG_RESOLUTION_DAYS = 2.4;
 const PANCHAYAT_NAME = 'ग्राम पंचायत सहरी';
 const MS_PER_DAY = 1000 * 60 * 60 * 24;
 
-// Convert supported English or Hindi status labels into a standard status name (or null)
+// Convert supported English, Hindi, or legacy status labels into a canonical status key (or null)
 const normalizeComplaintStatus = (rawStatus) => {
   if (!rawStatus) {
     return null;
   }
 
-  const lower = rawStatus.trim().toLowerCase();
+  const trimmed = rawStatus.toString().trim();
+  const lower = trimmed.toLowerCase();
 
-  if (lower === 'pending' || rawStatus === 'लंबित' || lower === 'लंबित') {
-    return STATUS_PENDING;
-  }
-
-  if (
-    IN_PROGRESS_ALIASES.includes(lower) ||
-    rawStatus === 'प्रगति पर' ||
-    lower === 'प्रगति पर'
-  ) {
-    return STATUS_IN_PROGRESS;
-  }
-
-  if (
-    lower === 'resolved' ||
-    rawStatus === 'समाधान पूर्ण' ||
-    lower === 'समाधान पूर्ण' ||
-    rawStatus === 'निस्तारित' ||
-    lower === 'निस्तारित'
-  ) {
-    return STATUS_RESOLVED;
-  }
-
-  if (lower === 'rejected' || rawStatus === 'अस्वीकृत' || lower === 'अस्वीकृत') {
-    return STATUS_REJECTED;
+  for (const [canonicalStatus, aliases] of Object.entries(STATUS_QUERY_ALIASES)) {
+    if (aliases.some((alias) => alias.toLowerCase() === lower || alias === trimmed)) {
+      return canonicalStatus;
+    }
   }
 
   return null;
 };
 
-// Check whether a lowercased status string counts as resolved in ward analytics
-const isResolvedStatus = (lowerStatus) => {
-  return (
-    lowerStatus === 'resolved' ||
-    lowerStatus === 'समाधान पूर्ण' ||
-    lowerStatus === 'निस्तारित' ||
-    lowerStatus === 'समाधान'
-  );
+// Check whether a status string counts as resolved in emails and ward analytics
+const isResolvedStatus = (rawStatus) => {
+  return normalizeComplaintStatus(rawStatus) === STATUS_RESOLVED;
 };
 
 // Increment failed login counters and lock the admin account after too many failures
@@ -139,11 +127,11 @@ const buildComplaintFilter = (query) => {
   const { status, wardNumber, ward, search } = query;
   const queryFilter = {};
 
-  // Filter by status (supports English and Hindi aliases)
+  // Filter by status across both new canonical keys and legacy English/Hindi values
   if (status && status.trim()) {
     const normalizedStatus = normalizeComplaintStatus(status);
-    if (normalizedStatus) {
-      queryFilter.status = normalizedStatus;
+    if (normalizedStatus && STATUS_QUERY_ALIASES[normalizedStatus]) {
+      queryFilter.status = { $in: STATUS_QUERY_ALIASES[normalizedStatus] };
     } else {
       queryFilter.status = status;
     }
@@ -226,6 +214,9 @@ const createEmptyWardMap = () => {
       wardNumber: wardNum,
       totalComplaints: 0,
       pending: 0,
+      under_review: 0,
+      scheduled: 0,
+      forwarded: 0,
       inProgress: 0,
       resolved: 0,
       rejected: 0,
@@ -237,12 +228,13 @@ const createEmptyWardMap = () => {
 };
 
 // Calculate the weighted severity score for a ward based on open complaints
-const calculateSeverityScore = (total, pending, inProgress) => {
+const calculateSeverityScore = (total, pending, underReview, scheduled, forwarded) => {
   if (total <= 0) {
     return 0;
   }
 
-  const rawScore = ((pending * 2) + (inProgress * 1.5)) / total;
+  const rawScore =
+    ((pending * 2) + (underReview * 1.5) + (forwarded * 1.2) + (scheduled * 1)) / total;
   return parseFloat(rawScore.toFixed(2));
 };
 
@@ -476,7 +468,7 @@ const updateComplaintStatus = async (req, res, next) => {
       if (!normalizedStatus) {
         return res.status(400).json({
           success: false,
-          message: 'अमान्य स्थिति। मान्य स्थितियां: Pending, In Progress, Resolved, Rejected'
+          message: 'अमान्य स्थिति। मान्य स्थितियां: pending, under_review, scheduled, forwarded, resolved'
         });
       }
     }
@@ -490,7 +482,7 @@ const updateComplaintStatus = async (req, res, next) => {
       });
     }
 
-    // 3. Rejections require a non-empty reason in adminRemarks
+    // 3. Rejections (legacy status) require a non-empty reason in adminRemarks
     const nextStatus = normalizedStatus || complaint.status;
     const nextRemarks =
       adminRemarks !== undefined
@@ -504,8 +496,8 @@ const updateComplaintStatus = async (req, res, next) => {
       });
     }
 
-    // 4. Save the previous status so we only send the email when newly marked Resolved
-    const previousStatus = complaint.status;
+    // 4. Track whether the complaint was already resolved so duplicate emails are never sent
+    const wasAlreadyResolved = isResolvedStatus(complaint.status);
 
     if (normalizedStatus) {
       complaint.status = normalizedStatus;
@@ -519,7 +511,7 @@ const updateComplaintStatus = async (req, res, next) => {
     const updatedComplaint = await complaint.save();
 
     // 6. Trigger Brevo/SMTP resolution email alert non-blockingly
-    if (normalizedStatus === STATUS_RESOLVED && previousStatus !== STATUS_RESOLVED) {
+    if (normalizedStatus === STATUS_RESOLVED && !wasAlreadyResolved) {
       sendResolutionEmailInBackground(updatedComplaint);
     }
 
@@ -551,9 +543,11 @@ const getDashboardStats = async (req, res, next) => {
       }
     ]);
 
-    // 2. Combine English and Hindi status labels into dashboard totals
+    // 2. Combine canonical, legacy English, and Hindi status labels into dashboard totals
     let pending = 0;
-    let inProgress = 0;
+    let under_review = 0;
+    let scheduled = 0;
+    let forwarded = 0;
     let resolved = 0;
     let rejected = 0;
 
@@ -561,8 +555,12 @@ const getDashboardStats = async (req, res, next) => {
       const normalizedStatus = normalizeComplaintStatus(group._id || '');
       if (normalizedStatus === STATUS_PENDING) {
         pending += group.count;
-      } else if (normalizedStatus === STATUS_IN_PROGRESS) {
-        inProgress += group.count;
+      } else if (normalizedStatus === STATUS_UNDER_REVIEW) {
+        under_review += group.count;
+      } else if (normalizedStatus === STATUS_SCHEDULED) {
+        scheduled += group.count;
+      } else if (normalizedStatus === STATUS_FORWARDED) {
+        forwarded += group.count;
       } else if (normalizedStatus === STATUS_RESOLVED) {
         resolved += group.count;
       } else if (normalizedStatus === STATUS_REJECTED) {
@@ -573,7 +571,10 @@ const getDashboardStats = async (req, res, next) => {
     const result = {
       total,
       pending,
-      inProgress,
+      under_review,
+      scheduled,
+      forwarded,
+      inProgress: under_review + scheduled + forwarded,
       resolved,
       rejected
     };
@@ -795,11 +796,16 @@ const getWardAnalytics = async (req, res, next) => {
         const normalizedStatus = normalizeComplaintStatus(lowerStatus);
         if (resolved) {
           targetWard.resolved++;
-        } else if (normalizedStatus === STATUS_PENDING) {
-          targetWard.pending++;
-        } else if (normalizedStatus === STATUS_IN_PROGRESS) {
+        } else if (normalizedStatus === STATUS_UNDER_REVIEW) {
+          targetWard.under_review++;
           targetWard.inProgress++;
-        } else if (lowerStatus === 'rejected' || lowerStatus === 'अस्वीकृत') {
+        } else if (normalizedStatus === STATUS_SCHEDULED) {
+          targetWard.scheduled++;
+          targetWard.inProgress++;
+        } else if (normalizedStatus === STATUS_FORWARDED) {
+          targetWard.forwarded++;
+          targetWard.inProgress++;
+        } else if (normalizedStatus === STATUS_REJECTED) {
           targetWard.rejected++;
         } else {
           targetWard.pending++;
@@ -818,12 +824,15 @@ const getWardAnalytics = async (req, res, next) => {
       const wardData = wardMap[wardNumber];
       const total = wardData.totalComplaints;
       const pending = wardData.pending;
+      const under_review = wardData.under_review;
+      const scheduled = wardData.scheduled;
+      const forwarded = wardData.forwarded;
       const inProgress = wardData.inProgress;
       const resolved = wardData.resolved;
       const rejected = wardData.rejected;
       const openCount = pending + inProgress;
 
-      const severityScore = calculateSeverityScore(total, pending, inProgress);
+      const severityScore = calculateSeverityScore(total, pending, under_review, scheduled, forwarded);
       const topCategory = findTopCategory(wardData.categoryCounts);
 
       let resolutionRate = 100;
@@ -848,6 +857,9 @@ const getWardAnalytics = async (req, res, next) => {
         wardNumber,
         totalComplaints: total,
         pending,
+        under_review,
+        scheduled,
+        forwarded,
         inProgress,
         resolved,
         rejected,

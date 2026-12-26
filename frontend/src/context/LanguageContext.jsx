@@ -120,8 +120,11 @@ export const translations = {
 
     // Status Badges
     statusPending: 'लंबित',
-    statusInProgress: 'प्रगति पर',
-    statusResolved: 'निस्तारित / पूर्ण',
+    statusUnderReview: 'जांच में / सत्यापित',
+    statusScheduled: 'योजना में शामिल',
+    statusForwarded: 'विभाग को भेजा गया',
+    statusInProgress: 'प्रक्रियाधीन',
+    statusResolved: 'समाधान हो गया',
     statusRejected: 'अस्वीकृत',
 
     // Directory
@@ -328,7 +331,10 @@ export const translations = {
     officerRemarks: 'Admin Remarks',
 
     // Status Badges
-    statusPending: 'Pending',
+    statusPending: 'Pending Review',
+    statusUnderReview: 'Under Review / Verified',
+    statusScheduled: 'Scheduled / In Queue',
+    statusForwarded: 'Forwarded to Department',
     statusInProgress: 'In Progress',
     statusResolved: 'Resolved',
     statusRejected: 'Rejected',

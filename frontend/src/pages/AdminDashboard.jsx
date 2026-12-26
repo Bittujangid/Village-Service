@@ -16,6 +16,9 @@ import {
   CheckCircle2,
   FileText,
   Clock,
+  SearchCheck,
+  CalendarClock,
+  Forward,
   Activity,
   Flame,
   Building,
@@ -39,6 +42,13 @@ import { getNotices, createNotice, deleteNotice } from '../api/notices';
 import { enrichNotice } from '../components/NoticeBoard';
 import StatusBadge from '../components/ui/StatusBadge';
 import WardHeatmap from '../components/admin/WardHeatmap';
+import {
+  STATUS_KEYS,
+  normalizeStatusKey,
+  getStatusOptionsForComplaint,
+  getAdminFilterChips,
+  computeStatsFromList,
+} from '../utils/complaintStatus';
 
 // Lazy-load heavy chart & PDF export chunks so the dashboard shell renders instantly
 const WardCharts = lazy(() => import('../components/admin/WardCharts'));
@@ -50,6 +60,9 @@ const SUPPORT_WHATSAPP_NUMBER = '918955559539';
 const INITIAL_STATS = {
   total: 0,
   pending: 0,
+  under_review: 0,
+  scheduled: 0,
+  forwarded: 0,
   inProgress: 0,
   resolved: 0,
   rejected: 0,
@@ -65,67 +78,73 @@ const NOTICE_CATEGORIES = [
   { id: 'खेलकूद व युवा कल्याण', hi: 'खेलकूद व युवा कल्याण', en: 'Sports & Youth' },
 ];
 
-// Clean declarative configuration for the 5 clickable complaint KPI filter cards
+// Clean declarative configuration for the clickable complaint KPI filter cards
 const getStatCards = (stats, isHi) => [
   {
     key: 'total',
     statusValue: '',
     label: isHi ? 'कुल शिकायतें' : 'Total',
-    value: stats.total,
+    value: stats.total ?? 0,
     Icon: FileText,
     iconClass: 'text-slate-600 bg-slate-100',
     valueClass: 'text-[#0F172A]',
     activeClass: 'border-[#0F172A] ring-2 ring-slate-900/10 bg-white',
-    colSpanClass: 'col-span-2 sm:col-span-1',
     title: isHi ? 'सभी शिकायतें देखें' : 'View all complaints',
   },
   {
     key: 'pending',
-    statusValue: 'Pending',
-    label: isHi ? 'लंबित' : 'Pending',
-    value: stats.pending,
+    statusValue: STATUS_KEYS.PENDING,
+    label: isHi ? 'लंबित' : 'Pending Review',
+    value: stats.pending ?? 0,
     Icon: Clock,
+    iconClass: 'text-slate-600 bg-slate-100',
+    valueClass: 'text-slate-700',
+    activeClass: 'border-slate-400 ring-2 ring-slate-400/25 bg-slate-50',
+    title: isHi ? 'लंबित शिकायतें फ़िल्टर करें' : 'Filter by Pending Review',
+  },
+  {
+    key: 'under_review',
+    statusValue: STATUS_KEYS.UNDER_REVIEW,
+    label: isHi ? 'जांच में' : 'Under Review',
+    value: stats.under_review ?? 0,
+    Icon: SearchCheck,
+    iconClass: 'text-sky-700 bg-sky-50',
+    valueClass: 'text-sky-700',
+    activeClass: 'border-sky-400 ring-2 ring-sky-400/25 bg-sky-50/40',
+    title: isHi ? 'जांच में शिकायतें फ़िल्टर करें' : 'Filter by Under Review',
+  },
+  {
+    key: 'scheduled',
+    statusValue: STATUS_KEYS.SCHEDULED,
+    label: isHi ? 'योजना में' : 'Scheduled',
+    value: stats.scheduled ?? 0,
+    Icon: CalendarClock,
     iconClass: 'text-amber-700 bg-amber-50',
     valueClass: 'text-amber-700',
     activeClass: 'border-amber-400 ring-2 ring-amber-400/25 bg-amber-50/40',
-    colSpanClass: '',
-    title: isHi ? 'लंबित शिकायतें फ़िल्टर करें' : 'Filter by Pending',
+    title: isHi ? 'योजना में शामिल शिकायतें फ़िल्टर करें' : 'Filter by Scheduled / In Queue',
   },
   {
-    key: 'inProgress',
-    statusValue: 'In Progress',
-    label: isHi ? 'प्रगति पर' : 'In Progress',
-    value: stats.inProgress,
-    Icon: Activity,
+    key: 'forwarded',
+    statusValue: STATUS_KEYS.FORWARDED,
+    label: isHi ? 'विभाग को भेजा' : 'Forwarded',
+    value: stats.forwarded ?? 0,
+    Icon: Forward,
     iconClass: 'text-indigo-700 bg-indigo-50',
     valueClass: 'text-indigo-700',
     activeClass: 'border-indigo-400 ring-2 ring-indigo-400/25 bg-indigo-50/40',
-    colSpanClass: '',
-    title: isHi ? 'प्रगति पर शिकायतें फ़िल्टर करें' : 'Filter by In Progress',
+    title: isHi ? 'विभाग को भेजी गई शिकायतें फ़िल्टर करें' : 'Filter by Forwarded to Department',
   },
   {
     key: 'resolved',
-    statusValue: 'Resolved',
-    label: isHi ? 'निस्तारित' : 'Solved',
-    value: stats.resolved,
+    statusValue: STATUS_KEYS.RESOLVED,
+    label: isHi ? 'समाधान हो गया' : 'Resolved',
+    value: stats.resolved ?? 0,
     Icon: CheckCircle2,
     iconClass: 'text-emerald-700 bg-emerald-50',
     valueClass: 'text-emerald-700',
     activeClass: 'border-emerald-400 ring-2 ring-emerald-400/25 bg-emerald-50/40',
-    colSpanClass: '',
-    title: isHi ? 'पूर्ण शिकायतें फ़िल्टर करें' : 'Filter by Solved',
-  },
-  {
-    key: 'rejected',
-    statusValue: 'Rejected',
-    label: isHi ? 'अस्वीकृत' : 'Rejected',
-    value: stats.rejected ?? 0,
-    Icon: XCircle,
-    iconClass: 'text-rose-700 bg-rose-50',
-    valueClass: 'text-rose-700',
-    activeClass: 'border-rose-400 ring-2 ring-rose-400/25 bg-rose-50/40',
-    colSpanClass: '',
-    title: isHi ? 'अस्वीकृत शिकायतें फ़िल्टर करें' : 'Filter by Rejected',
+    title: isHi ? 'समाधान हुई शिकायतें फ़िल्टर करें' : 'Filter by Resolved',
   },
 ];
 
@@ -172,35 +191,7 @@ const formatDashboardDate = (dateString, isHi) => {
 };
 
 // Compute fallback summary counts directly from the complaints array if stats API fails
-const calculateStatsFromComplaints = (items) => {
-  if (!Array.isArray(items) || items.length === 0) return null;
-
-  const pending = items.filter(
-    (c) => c.status?.toLowerCase() === 'pending' || c.status === 'लंबित'
-  ).length;
-  const inProgress = items.filter(
-    (c) =>
-      ['in-progress', 'in_progress', 'in progress'].includes(c.status?.toLowerCase()) ||
-      c.status === 'प्रगति पर'
-  ).length;
-  const resolved = items.filter(
-    (c) =>
-      c.status?.toLowerCase() === 'resolved' ||
-      c.status === 'समाधान पूर्ण' ||
-      c.status === 'निस्तारित'
-  ).length;
-  const rejected = items.filter(
-    (c) => c.status?.toLowerCase() === 'rejected' || c.status === 'अस्वीकृत'
-  ).length;
-
-  return {
-    total: items.length,
-    pending,
-    inProgress,
-    resolved,
-    rejected,
-  };
-};
+const calculateStatsFromComplaints = computeStatsFromList;
 
 // Displays server-calculated village geofence status and optional Google Maps link
 const LocationBadge = ({ location, isHi, compact = false }) => {
@@ -378,7 +369,10 @@ const ComplaintDesktopTable = ({
         {complaints.map((item) => {
           const id = item._id || item.id;
           const itemEdit = editState[id] || {};
-          const selectedStatus = itemEdit.status !== undefined ? itemEdit.status : item.status;
+          const selectedStatus = normalizeStatusKey(
+            itemEdit.status !== undefined ? itemEdit.status : item.status
+          );
+          const statusOptions = getStatusOptionsForComplaint(item.status, isHi);
           const currentRemarks =
             itemEdit.adminRemarks !== undefined ? itemEdit.adminRemarks : (item.adminRemarks || '');
           const isSaving = itemEdit.saving;
@@ -460,19 +454,20 @@ const ComplaintDesktopTable = ({
                 <StatusBadge status={item.status} />
               </td>
 
-              {/* Compact Inline Actions & Remarks */}
-              <td className="py-3 px-2.5 w-[210px] max-w-[220px]">
+              {/* Compact Inline Actions & Official Remark */}
+              <td className="py-3 px-2.5 w-[225px] max-w-[235px]">
                 <div className="space-y-1.5">
                   <div className="flex items-center gap-1.5">
                     <select
                       value={selectedStatus}
                       onChange={(e) => onStatusChange(id, e.target.value)}
-                      className="min-h-[34px] px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-[#0F172A] flex-1 min-w-0 max-w-[122px]"
+                      className="min-h-[34px] px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-[#0F172A] flex-1 min-w-0 max-w-[140px]"
                     >
-                      <option value="Pending">{isHi ? 'लंबित' : 'Pending'}</option>
-                      <option value="In Progress">{isHi ? 'प्रगति पर' : 'In Progress'}</option>
-                      <option value="Resolved">{isHi ? 'समाधान पूर्ण' : 'Resolved'}</option>
-                      <option value="Rejected">{isHi ? 'अस्वीकृत' : 'Rejected'}</option>
+                      {statusOptions.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
                     </select>
 
                     <button
@@ -490,12 +485,12 @@ const ComplaintDesktopTable = ({
                     value={currentRemarks}
                     onChange={(e) => onRemarksChange(id, e.target.value)}
                     placeholder={
-                      selectedStatus === 'Rejected'
+                      selectedStatus === STATUS_KEYS.REJECTED
                         ? (isHi ? 'अस्वीकृति का कारण लिखें...' : 'Reason for rejection...')
-                        : (isHi ? 'प्रशासनिक टिप्पणी लिखें...' : 'Add remarks...')
+                        : (isHi ? 'आधिकारिक टिप्पणी / नोट...' : 'Official remark / note...')
                     }
-                    className={`w-full max-w-[205px] px-2 py-1 rounded-lg border text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 resize-none ${
-                      selectedStatus === 'Rejected'
+                    className={`w-full max-w-[220px] px-2 py-1 rounded-lg border text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 resize-none ${
+                      selectedStatus === STATUS_KEYS.REJECTED
                         ? 'border-rose-300 focus:ring-rose-500/20 focus:border-rose-500'
                         : 'border-slate-200 focus:ring-slate-900/10 focus:border-[#0F172A]'
                     }`}
@@ -524,7 +519,10 @@ const ComplaintDetailDrawer = ({
 }) => {
   const detailId = complaint._id || complaint.id;
   const detailEdit = editState[detailId] || {};
-  const detailStatus = detailEdit.status !== undefined ? detailEdit.status : complaint.status;
+  const detailStatus = normalizeStatusKey(
+    detailEdit.status !== undefined ? detailEdit.status : complaint.status
+  );
+  const detailStatusOptions = getStatusOptionsForComplaint(complaint.status, isHi);
   const detailRemarks =
     detailEdit.adminRemarks !== undefined ? detailEdit.adminRemarks : (complaint.adminRemarks || '');
   const detailSaving = detailEdit.saving;
@@ -667,7 +665,7 @@ const ComplaintDetailDrawer = ({
             )}
           </div>
 
-          {/* 6. Status Update, Remarks & Save */}
+          {/* 6. Status Update, Official Remark & Save */}
           <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-3">
             <div>
               <label
@@ -683,10 +681,11 @@ const ComplaintDetailDrawer = ({
                 disabled={detailSaving}
                 className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-[#0F172A] disabled:opacity-60"
               >
-                <option value="Pending">{isHi ? 'लंबित' : 'Pending'}</option>
-                <option value="In Progress">{isHi ? 'प्रगति पर' : 'In Progress'}</option>
-                <option value="Resolved">{isHi ? 'समाधान पूर्ण' : 'Resolved'}</option>
-                <option value="Rejected">{isHi ? 'अस्वीकृत' : 'Rejected'}</option>
+                {detailStatusOptions.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
               </select>
             </div>
 
@@ -695,9 +694,9 @@ const ComplaintDetailDrawer = ({
                 htmlFor="mobile-detail-remarks"
                 className="block text-[11px] font-semibold text-slate-700 mb-1"
               >
-                {detailStatus === 'Rejected'
+                {detailStatus === STATUS_KEYS.REJECTED
                   ? (isHi ? 'अस्वीकृति का कारण' : 'Reason for Rejection')
-                  : (isHi ? 'प्रशासनिक टिप्पणी' : 'Remarks')}
+                  : (isHi ? 'आधिकारिक टिप्पणी / नोट (वैकल्पिक)' : 'Official Remark / Note (Optional)')}
               </label>
               <textarea
                 id="mobile-detail-remarks"
@@ -705,13 +704,15 @@ const ComplaintDetailDrawer = ({
                 value={detailRemarks}
                 onChange={(e) => onRemarksChange(detailId, e.target.value)}
                 placeholder={
-                  detailStatus === 'Rejected'
+                  detailStatus === STATUS_KEYS.REJECTED
                     ? (isHi ? 'अस्वीकृति का कारण लिखें...' : 'Enter reason for rejection...')
-                    : (isHi ? 'प्रशासनिक टिप्पणी लिखें...' : 'Add remarks...')
+                    : (isHi
+                        ? 'उदा. 15वें वित्त आयोग की किस्त में शामिल / JVVNL लाइनमैन को भेजा गया'
+                        : 'e.g. Included in 15th Finance Commission grant / Forwarded to JVVNL lineman')
                 }
                 disabled={detailSaving}
                 className={`w-full px-3 py-2 rounded-xl border bg-white text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 disabled:opacity-60 ${
-                  detailStatus === 'Rejected'
+                  detailStatus === STATUS_KEYS.REJECTED
                     ? 'border-rose-300 focus:ring-rose-500/20 focus:border-rose-500'
                     : 'border-slate-300 focus:ring-slate-900/10 focus:border-[#0F172A]'
                 }`}
@@ -932,6 +933,9 @@ const AdminDashboard = () => {
         const nextStats = {
           total: Number(statsData.total ?? statsData.totalComplaints ?? 0),
           pending: Number(statsData.pending ?? 0),
+          under_review: Number(statsData.under_review ?? 0),
+          scheduled: Number(statsData.scheduled ?? 0),
+          forwarded: Number(statsData.forwarded ?? 0),
           inProgress: Number(statsData.inProgress ?? statsData.in_progress ?? 0),
           resolved: Number(statsData.resolved ?? 0),
           rejected: Number(statsData.rejected ?? 0),
@@ -1118,17 +1122,19 @@ const AdminDashboard = () => {
     }));
   };
 
-  // Persist complaint status & remarks; requires a rejection reason when status is Rejected
+  // Persist complaint status & public official remark; requires reason only for legacy Rejected
   const handleSaveStatus = async (complaintItem) => {
     const id = complaintItem._id || complaintItem.id;
     const currentEdit = editState[id] || {};
-    const statusToSave = currentEdit.status || complaintItem.status || 'Pending';
+    const statusToSave = normalizeStatusKey(
+      currentEdit.status !== undefined ? currentEdit.status : complaintItem.status
+    );
     const remarksToSave =
       currentEdit.adminRemarks !== undefined
         ? currentEdit.adminRemarks
         : complaintItem.adminRemarks || '';
 
-    if (statusToSave === 'Rejected' && !remarksToSave.trim()) {
+    if (statusToSave === STATUS_KEYS.REJECTED && !remarksToSave.trim()) {
       toast.error(isHi ? 'अस्वीकृति का कारण लिखें' : 'Please provide a reason for rejection');
       return;
     }
@@ -1285,6 +1291,7 @@ const AdminDashboard = () => {
   const reportIssueWhatsappUrl = `https://wa.me/${SUPPORT_WHATSAPP_NUMBER}?text=${encodeURIComponent(reportMessage)}`;
 
   const statCards = getStatCards(stats, isHi);
+  const filterChips = getAdminFilterChips(isHi);
   const navTabs = [
     {
       id: 'complaints',
@@ -1461,7 +1468,7 @@ const AdminDashboard = () => {
           {(activeTab === 'complaints' || activeTab === 'grievances') && (
             <div className="space-y-4">
               {/* Clickable KPI Filter Cards */}
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 sm:gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3">
                 {statCards.map((card) => {
                   const isSelected = statusFilter === card.statusValue;
                   const CardIcon = card.Icon;
@@ -1471,7 +1478,7 @@ const AdminDashboard = () => {
                       type="button"
                       onClick={() => handleStatClick(card.statusValue)}
                       title={card.title}
-                      className={`group flex items-center justify-between gap-2 p-3 sm:p-4 rounded-2xl border text-left transition-transform duration-150 active:scale-[0.98] cursor-pointer shadow-2xs ${card.colSpanClass} ${
+                      className={`group flex items-center justify-between gap-2 p-3 sm:p-3.5 rounded-2xl border text-left transition-transform duration-150 active:scale-[0.98] cursor-pointer shadow-2xs ${
                         isSelected
                           ? card.activeClass
                           : 'bg-white border-slate-200/90 hover:border-slate-300'
@@ -1485,9 +1492,39 @@ const AdminDashboard = () => {
                           {card.value}
                         </span>
                       </div>
-                      <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${card.iconClass}`}>
+                      <span className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${card.iconClass}`}>
                         <CardIcon className="w-4 h-4" />
                       </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Status Quick-Filter Chips */}
+              <div
+                className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"
+                role="tablist"
+                aria-label={isHi ? 'स्थिति फ़िल्टर चिप्स' : 'Status filter chips'}
+              >
+                {filterChips.map((chip) => {
+                  const isActive = statusFilter === chip.value;
+                  return (
+                    <button
+                      key={chip.value || 'all'}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      onClick={() => {
+                        setPage(1);
+                        setStatusFilter(chip.value);
+                      }}
+                      className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-colors duration-150 cursor-pointer whitespace-nowrap ${
+                        isActive
+                          ? 'bg-[#0F172A] text-white border-[#0F172A]'
+                          : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300 hover:text-[#0F172A]'
+                      }`}
+                    >
+                      {chip.label}
                     </button>
                   );
                 })}
@@ -1549,10 +1586,12 @@ const AdminDashboard = () => {
                           className="w-full min-h-[40px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-800 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-[#0F172A]"
                         >
                           <option value="">{isHi ? 'सभी स्थितियां' : 'All Status'}</option>
-                          <option value="Pending">{isHi ? 'लंबित' : 'Pending'}</option>
-                          <option value="In Progress">{isHi ? 'प्रगति पर' : 'In Progress'}</option>
-                          <option value="Resolved">{isHi ? 'समाधान पूर्ण' : 'Resolved'}</option>
-                          <option value="Rejected">{isHi ? 'अस्वीकृत' : 'Rejected'}</option>
+                          <option value={STATUS_KEYS.PENDING}>{isHi ? 'लंबित' : 'Pending Review'}</option>
+                          <option value={STATUS_KEYS.UNDER_REVIEW}>{isHi ? 'जांच में / सत्यापित' : 'Under Review / Verified'}</option>
+                          <option value={STATUS_KEYS.SCHEDULED}>{isHi ? 'योजना में शामिल' : 'Scheduled / In Queue'}</option>
+                          <option value={STATUS_KEYS.FORWARDED}>{isHi ? 'विभाग को भेजा गया' : 'Forwarded to Department'}</option>
+                          <option value={STATUS_KEYS.RESOLVED}>{isHi ? 'समाधान हो गया' : 'Resolved'}</option>
+                          <option value={STATUS_KEYS.REJECTED}>{isHi ? 'अस्वीकृत' : 'Rejected'}</option>
                         </select>
                       </div>
 

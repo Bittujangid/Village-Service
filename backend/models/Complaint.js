@@ -59,10 +59,21 @@ const complaintSchema = new mongoose.Schema(
     status: {
       type: String,
       enum: {
-        values: ['Pending', 'In Progress', 'Resolved', 'Rejected'],
+        // New canonical governance statuses + legacy values kept for backward compatibility
+        values: [
+          'pending',
+          'under_review',
+          'scheduled',
+          'forwarded',
+          'resolved',
+          'Pending',
+          'In Progress',
+          'Resolved',
+          'Rejected'
+        ],
         message: '{VALUE} मान्य स्थिति नहीं है'
       },
-      default: 'Pending'
+      default: 'pending'
     },
     adminRemarks: {
       type: String,

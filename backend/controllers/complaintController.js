@@ -10,7 +10,7 @@ const MAX_WARD_NUMBER = 20;
 const MIN_DESCRIPTION_LENGTH = 10;
 const TOTAL_WARDS = 7;
 const DEFAULT_ADMIN_REMARKS = 'शिकायत दर्ज कर ली गई है।';
-const RESOLVED_STATUS_VALUES = ['Resolved', 'resolved', 'समाधान पूर्ण', 'निस्तारित', 'समाधान'];
+const RESOLVED_STATUS_VALUES = ['resolved', 'Resolved', 'समाधान हो गया', 'समाधान पूर्ण', 'निस्तारित', 'समाधान', 'पूर्ण'];
 
 // Validate and clean the form fields sent when creating a new complaint
 const validateComplaintInput = (body) => {
@@ -163,7 +163,7 @@ const createComplaint = async (req, res, next) => {
       imageUrl,
       email: complaintInput.email,
       location: locationResult.location,
-      status: 'Pending',
+      status: 'pending',
       adminRemarks: DEFAULT_ADMIN_REMARKS
     });
 
