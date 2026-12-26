@@ -269,7 +269,10 @@ const SupportBadge = ({ supportCount, isHi, showLabel = false }) => {
 
   if (isHighPriority) {
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-300 whitespace-nowrap">
+      <span
+        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-300 whitespace-nowrap"
+        title={isHi ? `${count} समर्थन • उच्च प्राथमिकता` : `${count} supporters • High Priority`}
+      >
         <Flame className="w-3 h-3 text-amber-600 shrink-0" />
         <span className="tabular-nums">{count}</span>
         {showLabel && (
@@ -280,7 +283,10 @@ const SupportBadge = ({ supportCount, isHi, showLabel = false }) => {
   }
 
   return (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 whitespace-nowrap">
+    <span
+      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 whitespace-nowrap"
+      title={isHi ? `${count} लोगों का समर्थन` : `${count} ${count === 1 ? 'supporter' : 'supporters'}`}
+    >
       <ThumbsUp className="w-3 h-3 text-slate-500 shrink-0" />
       <span className="tabular-nums">{count}</span>
       {showLabel && (
@@ -371,7 +377,7 @@ const ComplaintMobileList = ({ complaints, isHi, onSelectComplaint }) => (
   </div>
 );
 
-// Desktop table keeping all 10 required columns with compact spacing so Save never clips
+// Desktop table merged into 7 compact stacked columns with a sticky right Actions column
 const ComplaintDesktopTable = ({
   complaints,
   editState,
@@ -383,20 +389,18 @@ const ComplaintDesktopTable = ({
   onViewImage,
 }) => (
   <div className="hidden md:block overflow-x-auto">
-    <table className="w-full text-left border-collapse min-w-[1060px]">
+    <table className="w-full text-left border-collapse">
       <thead>
         <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-          <th className="py-3 px-2.5 whitespace-nowrap">{isHi ? 'ट्रैकिंग आईडी' : 'Tracking ID'}</th>
-          <th className="py-3 px-2.5 whitespace-nowrap">{isHi ? 'नागरिक नाम' : 'Citizen Name'}</th>
-          <th className="py-3 px-2.5 whitespace-nowrap">{isHi ? 'फोन' : 'Phone'}</th>
-          <th className="py-3 px-2.5 whitespace-nowrap">{isHi ? 'वार्ड' : 'Ward'}</th>
-          <th className="py-3 px-2.5 whitespace-nowrap">{isHi ? 'लोकेशन' : 'Location'}</th>
-          <th className="py-3 px-2.5 whitespace-nowrap">{isHi ? 'श्रेणी' : 'Category'}</th>
-          <th className="py-3 px-2.5 whitespace-nowrap">{isHi ? 'समर्थन / प्राथमिकता' : 'Support / Priority'}</th>
-          <th className="py-3 px-2.5 whitespace-nowrap">{isHi ? 'फोटो' : 'Photo'}</th>
-          <th className="py-3 px-2.5 whitespace-nowrap">{isHi ? 'दिनांक' : 'Date'}</th>
-          <th className="py-3 px-2.5 whitespace-nowrap">{isHi ? 'स्थिति' : 'Status'}</th>
-          <th className="py-3 px-2.5 w-[210px] max-w-[220px] whitespace-nowrap">{isHi ? 'कार्रवाई एवं टिप्पणी' : 'Actions & Remarks'}</th>
+          <th className="py-2.5 px-3 whitespace-nowrap">{isHi ? 'आईडी व दिनांक' : 'Tracking ID & Date'}</th>
+          <th className="py-2.5 px-3 whitespace-nowrap">{isHi ? 'नागरिक व फोन' : 'Citizen & Phone'}</th>
+          <th className="py-2.5 px-3 whitespace-nowrap">{isHi ? 'वार्ड व लोकेशन' : 'Ward & Location'}</th>
+          <th className="py-2.5 px-3 whitespace-nowrap">{isHi ? 'श्रेणी व समर्थन' : 'Category & Support'}</th>
+          <th className="py-2.5 px-3 whitespace-nowrap">{isHi ? 'फोटो' : 'Photo'}</th>
+          <th className="py-2.5 px-3 whitespace-nowrap">{isHi ? 'स्थिति' : 'Status'}</th>
+          <th className="sticky right-0 z-10 bg-slate-50 border-l border-slate-200/80 py-2.5 px-3 w-[215px] whitespace-nowrap">
+            {isHi ? 'कार्रवाई एवं टिप्पणी' : 'Actions'}
+          </th>
         </tr>
       </thead>
       <tbody className="divide-y divide-slate-100 text-xs">
@@ -413,94 +417,90 @@ const ComplaintDesktopTable = ({
           const photoUrl = item.imageUrl || item.image || item.photoUrl || item.attachment;
 
           return (
-            <tr key={id} className="hover:bg-slate-50/80 transition-colors">
-              {/* Tracking ID */}
-              <td className="py-3 px-2.5 font-mono font-bold text-[#0F172A] whitespace-nowrap">
-                #{item.trackingId || id}
+            <tr key={id} className="group hover:bg-slate-50/80 transition-colors align-top">
+              {/* 1. Tracking ID & Date */}
+              <td className="py-2.5 px-3 whitespace-nowrap">
+                <div className="font-mono text-xs font-bold text-[#0F172A]">
+                  #{item.trackingId || id}
+                </div>
+                <div className="text-[11px] text-slate-400 mt-0.5">
+                  {formatDashboardDate(item.createdAt, isHi)}
+                </div>
               </td>
 
-              {/* Citizen Name */}
-              <td className="py-3 px-2.5 font-semibold text-slate-900">
-                {item.citizenName || item.name || (isHi ? 'गोपनीय' : 'Confidential')}
-              </td>
-
-              {/* Phone with direct Call link */}
-              <td className="py-3 px-2.5 whitespace-nowrap">
+              {/* 2. Citizen & Phone */}
+              <td className="py-2.5 px-3">
+                <div className="font-semibold text-slate-900 leading-snug">
+                  {item.citizenName || item.name || (isHi ? 'गोपनीय' : 'Confidential')}
+                </div>
                 <a
                   href={`tel:${item.phone}`}
-                  className="inline-flex items-center gap-1 text-emerald-700 hover:text-emerald-900 font-mono font-medium hover:underline"
+                  className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-emerald-700 hover:text-emerald-900 font-mono font-medium hover:underline whitespace-nowrap"
                 >
-                  <Phone className="w-3.5 h-3.5 shrink-0" />
+                  <Phone className="w-3 h-3 shrink-0" />
                   <span>{item.phone}</span>
                 </a>
               </td>
 
-              {/* Ward Badge (centered on a single line) */}
-              <td className="py-3 px-2.5 whitespace-nowrap">
-                <span className="inline-flex items-center p-[3px] justify-center whitespace-nowrap rounded-md text-xs font-bold bg-slate-100 text-slate-800 border border-slate-200/70">
-                  {isHi ? `वार्ड ${item.wardNumber ?? item.ward ?? 'अस्पष्ट'}` : `Ward ${item.wardNumber ?? item.ward ?? 'N/A'}`}
-                </span>
+              {/* 3. Ward & Location */}
+              <td className="py-2.5 px-3">
+                <div className="flex flex-col items-start gap-1">
+                  <span className="inline-flex items-center p-[3px] justify-center whitespace-nowrap rounded-md text-[11px] font-bold bg-slate-100 text-slate-800 border border-slate-200/70">
+                    {isHi ? `वार्ड ${item.wardNumber ?? item.ward ?? 'अस्पष्ट'}` : `Ward ${item.wardNumber ?? item.ward ?? 'N/A'}`}
+                  </span>
+                  <LocationBadge location={item.location} isHi={isHi} />
+                </div>
               </td>
 
-              {/* Server-calculated Geofence Badge & Map link */}
-              <td className="py-3 px-2.5">
-                <LocationBadge location={item.location} isHi={isHi} />
+              {/* 4. Category & Support */}
+              <td className="py-2.5 px-3">
+                <div className="text-xs font-medium text-slate-800 leading-snug">
+                  {getCategoryDisplay(item.category, lang)}
+                </div>
+                <div className="mt-1">
+                  <SupportBadge supportCount={item.supportCount} isHi={isHi} />
+                </div>
               </td>
 
-              {/* Category */}
-              <td className="py-3 px-2.5 text-xs font-medium text-slate-700">
-                {getCategoryDisplay(item.category, lang)}
-              </td>
-
-              {/* Support / Priority Count */}
-              <td className="py-3 px-2.5 whitespace-nowrap">
-                <SupportBadge supportCount={item.supportCount} isHi={isHi} showLabel />
-              </td>
-
-              {/* Evidence Photo Thumbnail / Lightbox Trigger */}
-              <td className="py-3 px-2.5 whitespace-nowrap">
+              {/* 5. Photo */}
+              <td className="py-2.5 px-3 whitespace-nowrap">
                 {photoUrl ? (
                   <button
                     type="button"
                     onClick={() => onViewImage(photoUrl)}
-                    className="inline-flex items-center gap-1.5 group cursor-pointer"
+                    className="inline-flex flex-col items-center gap-1 group/photo cursor-pointer"
                     title={isHi ? 'फोटो देखें' : 'View Photo'}
                   >
                     <img
                       src={photoUrl}
                       alt={isHi ? 'शिकायत फोटो' : 'Complaint Photo'}
-                      className="w-9 h-9 object-cover rounded-lg border border-slate-200 group-hover:scale-105 transition-transform duration-150"
+                      className="w-9 h-9 object-cover rounded-lg border border-slate-200 group-hover/photo:scale-105 transition-transform duration-150"
                     />
-                    <span className="text-[11px] font-semibold text-indigo-700 group-hover:text-indigo-900 group-hover:underline">
+                    <span className="text-[10px] font-semibold text-indigo-700 group-hover/photo:text-indigo-900 group-hover:underline">
                       {isHi ? 'देखें' : 'View'}
                     </span>
                   </button>
                 ) : (
-                  <span className="inline-flex items-center gap-1 text-xs text-slate-400">
+                  <span className="inline-flex items-center gap-1 text-[11px] text-slate-400">
                     <ImageOff className="w-3.5 h-3.5 shrink-0" />
-                    <span>{isHi ? 'उपलब्ध नहीं' : 'N/A'}</span>
+                    <span>{isHi ? 'नहीं' : 'N/A'}</span>
                   </span>
                 )}
               </td>
 
-              {/* Submission Date */}
-              <td className="py-3 px-2.5 text-xs text-slate-500 whitespace-nowrap">
-                {formatDashboardDate(item.createdAt, isHi)}
-              </td>
-
-              {/* Status Badge */}
-              <td className="py-3 px-2.5 whitespace-nowrap">
+              {/* 6. Status */}
+              <td className="py-2.5 px-3 whitespace-nowrap">
                 <StatusBadge status={item.status} />
               </td>
 
-              {/* Compact Inline Actions & Official Remark */}
-              <td className="py-3 px-2.5 w-[225px] max-w-[235px]">
+              {/* 7. Sticky Right Actions Column */}
+              <td className="sticky right-0 z-10 bg-white group-hover:bg-slate-50 border-l border-slate-200/80 py-2.5 px-3 w-[215px]">
                 <div className="space-y-1.5">
                   <div className="flex items-center gap-1.5">
                     <select
                       value={selectedStatus}
                       onChange={(e) => onStatusChange(id, e.target.value)}
-                      className="min-h-[34px] px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-[#0F172A] flex-1 min-w-0 max-w-[140px]"
+                      className="min-h-[34px] px-2 py-1 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-[#0F172A] flex-1 min-w-0 max-w-[132px]"
                     >
                       {statusOptions.map((opt) => (
                         <option key={opt.value} value={opt.value}>
@@ -513,7 +513,7 @@ const ComplaintDesktopTable = ({
                       type="button"
                       disabled={isSaving}
                       onClick={() => onSaveStatus(item)}
-                      className="min-h-[34px] px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:bg-emerald-400 text-white font-semibold text-xs transition-colors focus:outline-none cursor-pointer shrink-0 whitespace-nowrap"
+                      className="min-h-[34px] px-2.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:bg-emerald-400 text-white font-semibold text-xs transition-colors focus:outline-none cursor-pointer shrink-0 whitespace-nowrap"
                     >
                       {isSaving ? '...' : (isHi ? 'सुरक्षित करें' : 'Save')}
                     </button>
@@ -528,7 +528,7 @@ const ComplaintDesktopTable = ({
                         ? (isHi ? 'अस्वीकृति का कारण लिखें...' : 'Reason for rejection...')
                         : (isHi ? 'आधिकारिक टिप्पणी / नोट...' : 'Official remark / note...')
                     }
-                    className={`w-full max-w-[220px] px-2 py-1 rounded-lg border text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 resize-none ${
+                    className={`w-full px-2 py-1 rounded-lg border text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 resize-none ${
                       selectedStatus === STATUS_KEYS.REJECTED
                         ? 'border-rose-300 focus:ring-rose-500/20 focus:border-rose-500'
                         : 'border-slate-200 focus:ring-slate-900/10 focus:border-[#0F172A]'
