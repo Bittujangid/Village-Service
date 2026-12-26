@@ -1044,6 +1044,10 @@ const GrievanceForm = ({ onSuccessClose }) => {
   // Handle photo selection and compress large camera photos; return early on cancel
   const handleImageChange = async (e) => {
     const file = e.target.files?.[0];
+
+    // Clear input value so canceling or re-selecting the same photo works cleanly
+    e.target.value = '';
+
     if (!file) {
       return;
     }
@@ -1964,7 +1968,8 @@ const GrievanceForm = ({ onSuccessClose }) => {
               </div>
             ) : (
               <label
-                className={`flex flex-col items-center justify-center border border-dashed ${
+                htmlFor="grievance-photo-input"
+                className={`relative flex flex-col items-center justify-center border border-dashed ${
                   errors.photo
                     ? 'border-red-400 bg-red-50/30'
                     : 'border-slate-300 bg-white hover:border-[#0F172A]/50 hover:bg-slate-50/40'
@@ -1989,12 +1994,15 @@ const GrievanceForm = ({ onSuccessClose }) => {
                     ? (isHi ? 'कृपया कुछ क्षण प्रतीक्षा करें...' : 'Please wait a moment...')
                     : 'PNG, JPG, JPEG · Max 10MB'}
                 </span>
+                {/* Use className="hidden" instead of sr-only so Android Chrome does not jump scroll
+                    to an absolute 1px input after the user cancels the camera picker */}
                 <input
+                  id="grievance-photo-input"
                   type="file"
                   accept="image/*"
                   disabled={isCompressingImage}
                   onChange={handleImageChange}
-                  className="sr-only"
+                  className="hidden"
                 />
               </label>
             )}
@@ -2109,7 +2117,7 @@ const GrievanceForm = ({ onSuccessClose }) => {
 
       {/* ── Submit Footer ── */}
       <div
-        className="shrink-0 px-4 sm:px-6 pt-3.5 border-t border-slate-200/80 bg-slate-50/80"
+        className="shrink-0 sm:rounded-b-2xl px-4 sm:px-6 pt-3.5 border-t border-slate-200/80 bg-slate-50/80"
         style={{ paddingBottom: 'max(16px, env(safe-area-inset-bottom))' }}
       >
         {/* Mandatory GPS location status indicator */}
