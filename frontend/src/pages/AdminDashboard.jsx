@@ -211,9 +211,9 @@ const LocationBadge = ({ location, isHi, compact = false }) => {
 
   if (status === 'outside') {
     badgeElement = (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 whitespace-nowrap">
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-2xl sm:rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 max-w-full whitespace-normal sm:whitespace-nowrap text-left leading-tight">
         <Flag className="w-3 h-3 text-rose-600 shrink-0" />
-        <span>
+        <span className="min-w-0 break-words">
           {isHi
             ? `गांव से बाहर (${distanceLabel} किमी)`
             : `Outside Village (${distanceLabel} km)`}
@@ -222,9 +222,9 @@ const LocationBadge = ({ location, isHi, compact = false }) => {
     );
   } else if (status === 'verified') {
     badgeElement = (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-2xl sm:rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 max-w-full whitespace-normal sm:whitespace-nowrap text-left leading-tight">
         <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
-        <span>
+        <span className="min-w-0 break-words">
           {isHi
             ? `गांव के अंदर (${distanceLabel} किमी)`
             : `Inside Village (${distanceLabel} km)`}
@@ -233,8 +233,10 @@ const LocationBadge = ({ location, isHi, compact = false }) => {
     );
   } else {
     badgeElement = (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200 whitespace-nowrap">
-        <span>{isHi ? 'लोकेशन उपलब्ध नहीं' : 'Location Not Shared'}</span>
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-2xl sm:rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200 max-w-full whitespace-normal sm:whitespace-nowrap text-left leading-tight">
+        <span className="min-w-0 break-words">
+          {isHi ? 'लोकेशन उपलब्ध नहीं' : 'Location Not Shared'}
+        </span>
       </span>
     );
   }
@@ -298,8 +300,8 @@ const SupportBadge = ({ supportCount, isHi, showLabel = false }) => {
 
 // Mobile card list showing compact summary rows; clicking opens the full detail drawer
 const ComplaintMobileList = ({ complaints, isHi, onSelectComplaint }) => (
-  <div className="md:hidden p-3 bg-slate-50/70">
-    <div className="w-full max-w-[340px] mx-auto space-y-3">
+  <div className="md:hidden p-2.5 sm:p-3.5 bg-slate-50/70">
+    <div className="w-full max-w-md mx-auto space-y-3">
       {complaints.map((item) => {
         const id = item._id || item.id;
         const citizenName = item.citizenName || item.name || (isHi ? 'गोपनीय' : 'Confidential');
@@ -319,10 +321,10 @@ const ComplaintMobileList = ({ complaints, isHi, onSelectComplaint }) => (
                 onSelectComplaint(id);
               }
             }}
-            className="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden transition-transform duration-150 active:scale-[0.99] cursor-pointer hover:border-slate-300"
+            className="bg-white rounded-xl border border-slate-200/90 shadow-2xs transition-transform duration-150 active:scale-[0.99] cursor-pointer hover:border-slate-300"
           >
             {/* Card header: Tracking ID + Support Count + Date */}
-            <div className="px-3.5 py-2 border-b border-slate-100 flex items-center justify-between gap-2 bg-slate-50/60">
+            <div className="px-3 py-2 rounded-t-xl border-b border-slate-100 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 bg-slate-50/60">
               <div className="flex items-center gap-1.5 min-w-0">
                 <span className="font-mono text-xs font-bold text-[#0F172A] truncate">
                   #{item.trackingId || id}
@@ -334,39 +336,39 @@ const ComplaintMobileList = ({ complaints, isHi, onSelectComplaint }) => (
               </span>
             </div>
 
-            {/* Labeled key-value rows (strictly aligned in 2 columns) */}
-            <div className="px-3.5 py-3 space-y-2.5 text-xs">
-              <div className="grid grid-cols-[100px_1fr] items-center gap-6">
+            {/* Labeled key-value rows (compact left column so pills never clip on mobile) */}
+            <div className="px-3 py-2.5 space-y-2 text-xs">
+              <div className="grid grid-cols-[66px_1fr] items-center gap-2.5">
                 <span className="text-slate-500 font-medium">{isHi ? 'नाम' : 'Name'}</span>
-                <span className="text-sm font-semibold text-slate-900 truncate text-left">
+                <span className="min-w-0 text-sm font-semibold text-slate-900 break-words text-left leading-snug">
                   {citizenName}
                 </span>
               </div>
 
-              <div className="grid grid-cols-[100px_1fr] items-center gap-6">
+              <div className="grid grid-cols-[66px_1fr] items-center gap-2.5">
                 <span className="text-slate-500 font-medium">{isHi ? 'वार्ड' : 'Ward'}</span>
-                <span className="justify-self-start inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-slate-100 text-slate-800 border border-slate-200/80 whitespace-nowrap">
+                <span className="justify-self-start inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-800 border border-slate-200/80 whitespace-nowrap">
                   {wardText}
                 </span>
               </div>
 
-              <div className="grid grid-cols-[100px_1fr] items-center gap-6">
-                <span className="text-slate-500 font-medium">{isHi ? 'स्थिति' : 'Status'}</span>
-                <div className="justify-self-start">
+              <div className="grid grid-cols-[66px_1fr] items-start gap-2.5">
+                <span className="text-slate-500 font-medium pt-0.5">{isHi ? 'स्थिति' : 'Status'}</span>
+                <div className="justify-self-start min-w-0 max-w-full">
                   <StatusBadge status={item.status} />
                 </div>
               </div>
 
-              <div className="grid grid-cols-[100px_1fr] items-center gap-6">
-                <span className="text-slate-500 font-medium">{isHi ? 'लोकेशन' : 'Location'}</span>
-                <div className="justify-self-start">
+              <div className="grid grid-cols-[66px_1fr] items-start gap-2.5">
+                <span className="text-slate-500 font-medium pt-0.5">{isHi ? 'लोकेशन' : 'Location'}</span>
+                <div className="justify-self-start min-w-0 max-w-full">
                   <LocationBadge location={item.location} isHi={isHi} compact />
                 </div>
               </div>
             </div>
 
             {/* Bottom action strip */}
-            <div className="px-3.5 py-2.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-[#0F172A]">
+            <div className="px-3 py-2.5 rounded-b-xl bg-slate-50 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-[#0F172A]">
               <span>{isHi ? 'विवरण व कार्रवाई देखें' : 'View Details'}</span>
               <ChevronRight className="w-4 h-4 text-slate-500 shrink-0" />
             </div>
@@ -614,22 +616,24 @@ const ComplaintDetailDrawer = ({
         >
           {/* 1. Citizen, Ward & Status */}
           <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5 text-xs">
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-slate-500 font-medium">{isHi ? 'नाम' : 'Name'}</span>
-              <span className="text-sm font-bold text-slate-900 text-right">{detailCitizenName}</span>
+            <div className="flex items-start justify-between gap-3">
+              <span className="text-slate-500 font-medium shrink-0">{isHi ? 'नाम' : 'Name'}</span>
+              <span className="min-w-0 text-sm font-bold text-slate-900 text-right break-words">{detailCitizenName}</span>
             </div>
             <div className="flex items-center justify-between gap-3">
-              <span className="text-slate-500 font-medium">{isHi ? 'वार्ड' : 'Ward'}</span>
-              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-white border border-slate-200 text-slate-800">
+              <span className="text-slate-500 font-medium shrink-0">{isHi ? 'वार्ड' : 'Ward'}</span>
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-white border border-slate-200 text-slate-800 whitespace-nowrap">
                 {detailWardText}
               </span>
             </div>
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-slate-500 font-medium">{isHi ? 'स्थिति' : 'Status'}</span>
-              <StatusBadge status={complaint.status} />
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-slate-500 font-medium shrink-0">{isHi ? 'स्थिति' : 'Status'}</span>
+              <div className="min-w-0 max-w-full">
+                <StatusBadge status={complaint.status} />
+              </div>
             </div>
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-slate-500 font-medium">{isHi ? 'समर्थन / प्राथमिकता' : 'Support / Priority'}</span>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-slate-500 font-medium shrink-0">{isHi ? 'समर्थन / प्राथमिकता' : 'Support / Priority'}</span>
               <SupportBadge supportCount={complaint.supportCount} isHi={isHi} showLabel />
             </div>
           </div>
