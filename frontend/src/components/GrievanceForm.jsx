@@ -16,6 +16,16 @@ import {
   MapPin,
   Mic,
   MicOff,
+  User,
+  Phone,
+  Mail,
+  Droplets,
+  Zap,
+  Route,
+  Brush,
+  ClipboardList,
+  UploadCloud,
+  ShieldCheck,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { RecaptchaVerifier, signInWithPhoneNumber } from 'firebase/auth';
@@ -112,42 +122,52 @@ const DEV_OTP_TOAST_STYLE = {
 };
 
 const INPUT_ERROR_CLASSES =
-  'border-red-400 bg-red-50/30 focus:border-red-500 focus:ring-2 focus:ring-red-500/20';
+  'border-red-400 bg-red-50/30 focus:border-red-500 focus:ring-4 focus:ring-red-500/10';
 const INPUT_DEFAULT_CLASSES =
-  'border-slate-300 bg-slate-50/50 hover:bg-white focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20';
+  'border-slate-200/90 bg-white hover:border-slate-300 focus:border-[#0F172A] focus:ring-4 focus:ring-slate-900/5';
 
-// Return localized complaint categories for the selector cards
+// Return localized complaint categories with crisp Lucide icons and muted semantic accents
 const getCategories = (lang) => {
   const isHi = lang === 'hi';
   return [
     {
       id: 'पानी / हैंडपंप',
       label: isHi ? 'पानी / हैंडपंप' : 'Water / Handpump',
-      emoji: '💧',
+      Icon: Droplets,
+      iconBg: 'bg-sky-50 text-sky-600 border-sky-200/70',
+      activeIconBg: 'bg-sky-600 text-white border-sky-600',
       sublabel: isHi ? 'पेयजल एवं जल आपूर्ति' : 'Water Supply',
     },
     {
       id: 'बिजली / स्ट्रीट लाइट',
       label: isHi ? 'बिजली / स्ट्रीट लाइट' : 'Electricity / Streetlight',
-      emoji: '⚡',
+      Icon: Zap,
+      iconBg: 'bg-amber-50 text-amber-600 border-amber-200/70',
+      activeIconBg: 'bg-amber-500 text-white border-amber-500',
       sublabel: isHi ? 'विद्युत एवं प्रकाश' : 'Electricity & Lights',
     },
     {
       id: 'सड़क / नाली',
       label: isHi ? 'सड़क / नाली' : 'Road / Drainage',
-      emoji: '🛣️',
+      Icon: Route,
+      iconBg: 'bg-indigo-50 text-indigo-600 border-indigo-200/70',
+      activeIconBg: 'bg-indigo-600 text-white border-indigo-600',
       sublabel: isHi ? 'सड़क एवं जल निकासी' : 'Roads & Drainage',
     },
     {
       id: 'सफाई व्यवस्था',
       label: isHi ? 'सफाई व्यवस्था' : 'Sanitation & Cleanliness',
-      emoji: '🧹',
+      Icon: Brush,
+      iconBg: 'bg-emerald-50 text-emerald-600 border-emerald-200/70',
+      activeIconBg: 'bg-emerald-600 text-white border-emerald-600',
       sublabel: isHi ? 'कचरा एवं स्वच्छता' : 'Sanitation & Waste',
     },
     {
       id: 'अन्य',
       label: isHi ? 'अन्य समस्या' : 'Other Problem',
-      emoji: '📋',
+      Icon: ClipboardList,
+      iconBg: 'bg-slate-100 text-slate-600 border-slate-200/80',
+      activeIconBg: 'bg-[#0F172A] text-white border-[#0F172A]',
       sublabel: isHi ? 'अन्य सामान्य विषय' : 'Other General Issues',
     },
   ];
@@ -1537,502 +1557,579 @@ const GrievanceForm = ({ onSuccessClose }) => {
       <div id="recaptcha-container"></div>
 
       {/* ── Form Fields Body (scrolls inside Modal's scrollable body) ── */}
-      <div className="px-4 sm:px-6 py-4 space-y-5">
+      <div className="px-4 sm:px-6 py-5 space-y-4 bg-white">
 
-        {/* 1. Full Name */}
-        <div>
-          <label htmlFor="grievance-name" className="block text-xs font-semibold text-slate-700 tracking-wide uppercase mb-1.5">
-            {t.labelName} <span className="text-red-500">*</span>
-          </label>
-          <input
-            id="grievance-name"
-            type="text"
-            required
-            value={formData.name}
-            onChange={(e) => handleChange('name', e.target.value)}
-            onBlur={handleInputBlur}
-            placeholder={t.labelNameHint}
-            className={`w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border ${getFieldStateClasses(
-              errors.name
-            )} text-slate-900 placeholder-slate-400 focus:outline-none transition-all text-sm`}
-          />
-          {errors.name && (
-            <p className="mt-1 text-xs text-red-600 flex items-center gap-1">
-              <AlertCircle className="w-3.5 h-3.5" />
-              {errors.name}
-            </p>
-          )}
-        </div>
+        {/* Section 01: Citizen Details */}
+        <section className="rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4 sm:p-5 space-y-4">
+          <div className="flex items-center gap-2.5 pb-2.5 border-b border-slate-200/70">
+            <span className="w-6 h-6 rounded-md bg-[#0F172A] text-white text-[11px] font-bold flex items-center justify-center shrink-0 tabular-nums">
+              01
+            </span>
+            <h4 className="text-[13px] font-bold text-slate-900 tracking-tight">
+              {isHi ? 'नागरिक विवरण' : 'Citizen Details'}
+            </h4>
+          </div>
 
-        {/* 2. Mobile Number with OTP */}
-        <div>
-          <div className="flex items-center justify-between mb-1.5">
-            <label htmlFor="grievance-phone" className="block text-xs font-semibold text-slate-700 tracking-wide uppercase">
-              {t.labelPhone} <span className="text-red-500">*</span>
+          {/* Full Name */}
+          <div>
+            <label htmlFor="grievance-name" className="block text-[13px] font-semibold text-slate-800 mb-1.5">
+              {t.labelName} <span className="text-rose-500">*</span>
             </label>
-            {isPhoneVerified ? (
-              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded-md">
-                <Check className="w-3 h-3 text-emerald-600" />
-                <span>{t.otpVerified}</span>
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 bg-amber-50 border border-amber-200/80 px-2 py-0.5 rounded-md">
-                <KeyRound className="w-3 h-3 text-amber-600" />
-                <span>{lang === 'hi' ? 'OTP सत्यापन आवश्यक' : 'OTP Verification Required'}</span>
-              </span>
+            <div className="relative">
+              <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                id="grievance-name"
+                type="text"
+                required
+                value={formData.name}
+                onChange={(e) => handleChange('name', e.target.value)}
+                onBlur={handleInputBlur}
+                placeholder={t.labelNameHint}
+                className={`w-full min-h-[46px] pl-10 pr-3.5 py-2.5 rounded-xl border ${getFieldStateClasses(
+                  errors.name
+                )} text-slate-900 placeholder-slate-400 focus:outline-none transition-[border-color,box-shadow,background-color] duration-150 text-sm`}
+              />
+            </div>
+            {errors.name && (
+              <p className="mt-1.5 text-xs text-red-600 flex items-center gap-1">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                {errors.name}
+              </p>
             )}
           </div>
 
-          <div className="relative flex items-center">
-            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 font-semibold text-sm pointer-events-none select-none">
-              +91
-            </span>
-            <input
-              id="grievance-phone"
-              type="tel"
-              inputMode="numeric"
-              maxLength={10}
-              disabled={isPhoneVerified}
-              required
-              value={formData.phone}
-              onChange={handlePhoneInputChange}
-              onBlur={handleInputBlur}
-              placeholder={t.labelPhoneHint}
-              className={`w-full min-h-[46px] pl-12 ${
-                isPhoneVerified ? 'pr-20 bg-slate-100/70 border-slate-300 text-slate-700' : 'pr-28 bg-slate-50/50 hover:bg-white focus:bg-white text-slate-900'
-              } py-2.5 rounded-xl border ${
-                errors.phone && !isPhoneVerified
-                  ? 'border-red-400 bg-red-50/30 focus:border-red-500 focus:ring-2 focus:ring-red-500/20'
-                  : 'border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20'
-              } placeholder-slate-400 focus:outline-none transition-all text-sm font-mono`}
-            />
-
-            {/* Inline Action Button */}
-            <div className="absolute right-1.5 top-1/2 -translate-y-1/2">
+          {/* Mobile Number with OTP */}
+          <div>
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+              <label htmlFor="grievance-phone" className="block text-[13px] font-semibold text-slate-800">
+                {t.labelPhone} <span className="text-rose-500">*</span>
+              </label>
               {isPhoneVerified ? (
-                <button
-                  type="button"
-                  onClick={resetOtpState}
-                  className="px-2.5 py-1 text-xs font-semibold text-slate-600 hover:text-blue-900 rounded-md hover:bg-slate-100 transition-colors flex items-center gap-1 cursor-pointer"
-                  title={lang === 'hi' ? 'नंबर बदलें' : 'Change Phone'}
-                >
-                  <Edit2 className="w-3 h-3" />
-                  <span>{lang === 'hi' ? 'बदलें' : 'Change'}</span>
-                </button>
+                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded-full">
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>{t.otpVerified}</span>
+                </span>
               ) : (
-                <button
-                  type="button"
-                  disabled={!isPhoneComplete || isSendingOtp}
-                  onClick={handleSendOtp}
-                  className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-400 active:scale-95 text-white text-xs font-semibold rounded-lg shadow-2xs transition-all flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed"
-                >
-                  {isSendingOtp ? (
-                    <>
-                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                      <span>{t.sendingOtp}</span>
-                    </>
-                  ) : (
-                    <span>{otpSent ? t.resendOtp : t.sendOtp}</span>
-                  )}
-                </button>
+                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-800 bg-amber-50 border border-amber-200/80 px-2 py-0.5 rounded-full">
+                  <KeyRound className="w-3 h-3 text-amber-600" />
+                  <span>{lang === 'hi' ? 'OTP सत्यापन आवश्यक' : 'OTP Required'}</span>
+                </span>
               )}
             </div>
-          </div>
 
-          {errors.phone && !isPhoneVerified && (
-            <p className="mt-1 text-xs text-red-600 flex items-center gap-1">
-              <AlertCircle className="w-3.5 h-3.5" />
-              {errors.phone}
-            </p>
-          )}
-
-          {/* OTP Verification Dropdown Box */}
-          {otpSent && !isPhoneVerified && (
-            <div className="mt-3 p-3.5 sm:p-4 bg-slate-50 border border-blue-200/80 rounded-xl space-y-3 animate-fadeIn shadow-2xs">
-              <div className="flex items-center justify-between text-xs font-bold text-slate-800">
-                <span className="flex items-center gap-1.5 text-blue-900">
-                  <KeyRound className="w-4 h-4 shrink-0 text-blue-600" />
-                  <span>{t.otpLabel}</span>
-                </span>
-                <span className="text-[11px] font-mono text-slate-500 font-semibold">
-                  +91 {formData.phone}
-                </span>
-              </div>
-
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full">
-                <input
-                  ref={otpInputRef}
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={OTP_LENGTH}
-                  value={otpCode}
-                  onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
-                  onBlur={handleInputBlur}
-                  placeholder="------"
-                  className="flex-1 min-w-0 w-full sm:w-auto min-h-[42px] px-3 py-2 bg-white border border-slate-300 rounded-lg text-slate-900 font-mono text-center text-lg tracking-widest font-bold focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition"
-                />
-                <button
-                  type="button"
-                  disabled={otpCode.length !== OTP_LENGTH || isVerifyingOtp}
-                  onClick={handleVerifyOtp}
-                  className="w-full sm:w-auto shrink-0 min-h-[42px] px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-400 text-white font-semibold text-xs sm:text-sm rounded-lg transition-all flex items-center justify-center gap-1.5 shadow-2xs active:scale-95 whitespace-nowrap cursor-pointer disabled:cursor-not-allowed"
-                >
-                  {isVerifyingOtp ? (
-                    <RefreshCw className="w-4 h-4 animate-spin shrink-0" />
-                  ) : (
-                    <Check className="w-4 h-4 shrink-0" />
-                  )}
-                  <span>{isVerifyingOtp ? t.verifyingOtp : t.verifyOtp}</span>
-                </button>
-              </div>
-
-              <div className="flex items-center justify-between text-[11px] text-slate-500 pt-0.5">
-                <span>
-                  {resendCooldown > 0 ? (
-                    <span className="text-slate-500 font-medium">
-                      {lang === 'hi' ? `पुनः भेजें (${resendCooldown}s)` : `Resend in ${resendCooldown}s`}
-                    </span>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={handleSendOtp}
-                      className="text-blue-600 font-semibold hover:underline cursor-pointer"
-                    >
-                      {t.resendOtp}
-                    </button>
-                  )}
-                </span>
-                <span className="text-slate-400">
-                  {isDevOtp ? (
-                    <span className="text-blue-600 font-semibold">Dev Mode (123456)</span>
-                  ) : (
-                    'SMS OTP via Firebase'
-                  )}
-                </span>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* 2b. Email (Optional) — for resolution notification */}
-        <div>
-          <label htmlFor="grievance-email" className="block text-xs font-semibold text-slate-700 tracking-wide uppercase mb-1.5">
-            {lang === 'hi' ? 'ईमेल (वैकल्पिक)' : 'Email (Optional)'}
-          </label>
-          <p className="text-[11px] text-slate-500 mb-2">
-            {lang === 'hi'
-              ? 'शिकायत निस्तारण होने पर ईमेल सूचना प्राप्त करने के लिए दर्ज करें।'
-              : 'Provide your email to receive a notification when your complaint is resolved.'}
-          </p>
-          <input
-            id="grievance-email"
-            type="email"
-            inputMode="email"
-            autoComplete="email"
-            value={formData.email}
-            onChange={(e) => handleChange('email', e.target.value)}
-            onBlur={handleInputBlur}
-            placeholder={lang === 'hi' ? 'उदा. ram@example.com' : 'e.g. ram@example.com'}
-            className="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/50 hover:bg-white focus:bg-white text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 transition-all text-sm"
-          />
-          {errors.email && (
-            <p className="mt-1 text-xs text-red-600 flex items-center gap-1">
-              <AlertCircle className="w-3.5 h-3.5" />
-              {errors.email}
-            </p>
-          )}
-        </div>
-
-        {/* 3. Ward Selection (Pills 1-7) */}
-        <div>
-          <div className="flex items-center justify-between mb-1.5">
-            <label className="block text-xs font-semibold text-slate-700 tracking-wide uppercase">
-              {t.labelWard} (1-7) <span className="text-red-500">*</span>
-            </label>
-            {formData.ward && (
-              <span className="text-[11px] font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-200/60">
-                {lang === 'hi' ? `वार्ड ${formData.ward} चयनित` : `Ward ${formData.ward} Selected`}
-              </span>
-            )}
-          </div>
-          <p className="text-[11px] text-slate-500 mb-2">
-            {lang === 'hi'
-              ? 'ग्राम पंचायत सहरी का वह वार्ड चुनें जहां समस्या स्थित है:'
-              : 'Select the ward in Gram Panchayat Sahari where the problem is located:'}
-          </p>
-          <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
-            {WARDS.map((w) => {
-              const isSelected = formData.ward === w;
-              return (
-                <button
-                  key={w}
-                  type="button"
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => handleChange('ward', w)}
-                  className={`min-h-[42px] px-2 py-2 rounded-xl text-xs sm:text-sm font-bold border transition-all duration-150 flex items-center justify-center cursor-pointer active:scale-95 ${
-                    isSelected
-                      ? 'bg-blue-600 text-white border-blue-600 shadow-xs ring-2 ring-blue-600/20'
-                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100 hover:border-slate-300'
-                  }`}
-                >
-                  {lang === 'hi' ? `वार्ड ${w}` : `Ward ${w}`}
-                </button>
-              );
-            })}
-          </div>
-          {errors.ward && (
-            <p className="mt-1.5 text-xs text-red-600 flex items-center gap-1">
-              <AlertCircle className="w-3.5 h-3.5" />
-              {errors.ward}
-            </p>
-          )}
-        </div>
-
-        {/* 4. Category Radio Cards */}
-        <div>
-          <label className="block text-xs font-semibold text-slate-700 tracking-wide uppercase mb-1.5">
-            {t.labelCategory} <span className="text-red-500">*</span>
-          </label>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            {categories.map((cat) => {
-              const isSelected = formData.category === cat.id;
-              return (
-                <div
-                  key={cat.id}
-                  role="button"
-                  tabIndex={0}
-                  aria-pressed={isSelected}
-                  aria-label={cat.label}
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => handleChange('category', cat.id)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      handleChange('category', cat.id);
-                    }
-                  }}
-                  className={`flex items-center gap-3 p-3 rounded-xl border transition-all select-none cursor-pointer active:scale-[0.99] ${
-                    isSelected
-                      ? 'border-blue-600 bg-blue-50/50 ring-1 ring-blue-600/30 shadow-2xs'
-                      : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60'
-                  }`}
-                >
-                  <span
-                    className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${
-                      isSelected ? 'border-blue-600 bg-blue-600' : 'border-slate-300 bg-white'
-                    }`}
-                  >
-                    {isSelected && (
-                      <span className="w-1.5 h-1.5 rounded-full bg-white block" />
-                    )}
-                  </span>
-                  <span className="text-xl flex-shrink-0" role="img" aria-label={cat.label}>
-                    {cat.emoji}
-                  </span>
-                  <div className="min-w-0">
-                    <p className={`text-sm font-bold leading-tight ${isSelected ? 'text-blue-950' : 'text-slate-800'}`}>
-                      {cat.label}
-                    </p>
-                    <span className="text-[11px] text-slate-400 block mt-0.5">
-                      {cat.sublabel}
-                    </span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-          {errors.category && (
-            <p className="mt-1.5 text-xs text-red-600 flex items-center gap-1">
-              <AlertCircle className="w-3.5 h-3.5" />
-              {errors.category}
-            </p>
-          )}
-        </div>
-
-        {/* 5. Photo Upload (Moved above Description for seamless AI Vision workflow) */}
-        <div>
-          <label className="block text-xs font-semibold text-slate-700 tracking-wide uppercase mb-1.5">
-            {t.labelPhoto} <span className="text-red-500">*</span>
-          </label>
-          <p className="text-[11px] text-slate-500 mb-2">
-            {t.labelPhotoHint}
-          </p>
-
-          {imagePreview ? (
-            <div className="relative inline-block border border-slate-200 rounded-xl overflow-hidden p-1 bg-white shadow-2xs">
-              <img
-                src={imagePreview}
-                alt="Selected Preview"
-                className="w-48 h-36 object-cover rounded-lg"
-              />
-              <button
-                type="button"
-                onClick={handleRemoveImage}
-                className="absolute top-2.5 right-2.5 bg-rose-600 hover:bg-rose-700 text-white p-1.5 rounded-full shadow-md transition-colors focus:outline-none cursor-pointer"
-                title={lang === 'hi' ? 'फोटो हटाएं' : 'Remove photo'}
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-              <p className="text-[11px] text-emerald-700 font-semibold text-center mt-1">
-                {lang === 'hi' ? 'फोटो संलग्न' : 'Photo Attached'}
-              </p>
-            </div>
-          ) : (
-            <label
-              className={`flex flex-col items-center justify-center border-2 border-dashed ${
-                errors.photo
-                  ? 'border-red-400 bg-red-50/20'
-                  : 'border-slate-300 bg-slate-50/50 hover:bg-blue-50/30 hover:border-blue-500'
-              } rounded-xl p-5 transition-all group ${
-                isCompressingImage ? 'cursor-wait opacity-80' : 'cursor-pointer'
-              }`}
-            >
-              <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 border border-blue-100 flex items-center justify-center group-hover:scale-105 transition-transform mb-2">
-                {isCompressingImage ? (
-                  <RefreshCw className="w-5 h-5 animate-spin" />
-                ) : (
-                  <Camera className="w-5 h-5" />
-                )}
-              </div>
-              <span className="text-xs sm:text-sm font-bold text-slate-700 group-hover:text-blue-900">
-                {isCompressingImage
-                  ? (isHi ? 'फोटो कंप्रेस हो रही है...' : 'Compressing photo...')
-                  : (lang === 'hi' ? 'फोटो चुनें या कैमरे से खींचें' : 'Select photo or take a picture')}
-              </span>
-              <span className="text-[11px] text-slate-400 mt-0.5">
-                {isCompressingImage
-                  ? (isHi ? 'कृपया कुछ क्षण प्रतीक्षा करें...' : 'Please wait a moment...')
-                  : 'PNG, JPG, JPEG (Max 10MB)'}
+            <div className="relative flex items-center">
+              <Phone className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <span className="absolute left-9 top-1/2 -translate-y-1/2 text-slate-600 font-semibold text-sm pointer-events-none select-none border-r border-slate-200 pr-2">
+                +91
               </span>
               <input
-                type="file"
-                accept="image/*"
-                capture="environment"
-                disabled={isCompressingImage}
-                onChange={handleImageChange}
-                className="sr-only"
+                id="grievance-phone"
+                type="tel"
+                inputMode="numeric"
+                maxLength={10}
+                disabled={isPhoneVerified}
+                required
+                value={formData.phone}
+                onChange={handlePhoneInputChange}
+                onBlur={handleInputBlur}
+                placeholder={t.labelPhoneHint}
+                className={`w-full min-h-[46px] pl-[78px] ${
+                  isPhoneVerified ? 'pr-24 bg-slate-100 border-slate-200 text-slate-700' : 'pr-28 bg-white hover:border-slate-300 text-slate-900'
+                } py-2.5 rounded-xl border ${
+                  errors.phone && !isPhoneVerified
+                    ? 'border-red-400 bg-red-50/30 focus:border-red-500 focus:ring-4 focus:ring-red-500/10'
+                    : 'border-slate-200/90 focus:border-[#0F172A] focus:ring-4 focus:ring-slate-900/5'
+                } placeholder-slate-400 focus:outline-none transition-[border-color,box-shadow,background-color] duration-150 text-sm font-mono`}
               />
-            </label>
-          )}
-          {errors.photo && (
-            <p className="mt-1.5 text-xs text-red-600 flex items-center gap-1">
-              <AlertCircle className="w-3.5 h-3.5" />
-              {errors.photo}
-            </p>
-          )}
-        </div>
 
-        {/* 6. Description Textarea with AI Auto-Write */}
-        <div>
-          <div className="flex items-center justify-between gap-2 mb-1.5">
-            <div className="flex items-center gap-2 min-w-0 flex-wrap">
-              <label htmlFor="grievance-desc" className="block text-xs font-semibold text-slate-700 tracking-wide uppercase shrink-0">
-                {t.labelDescription} <span className="text-red-500">*</span>
-              </label>
-              <button
-                type="button"
-                onClick={handleAiGenerateDescription}
-                disabled={isGeneratingAi || isCompressingImage}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold text-indigo-700 bg-indigo-50/90 border border-indigo-200/80 shadow-2xs hover:bg-indigo-100/80 hover:border-indigo-300 active:scale-95 transition-all duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                title={isHi ? 'फोटो देखकर AI से विवरण लिखवाएं' : 'Auto-write description from photo using AI'}
-              >
-                {isGeneratingAi ? (
-                  <>
-                    <RefreshCw className="w-3.5 h-3.5 animate-spin text-indigo-600 shrink-0" />
-                    <span>{t.aiAnalyzing || (isHi ? 'AI फोटो देख रहा है...' : 'Analyzing photo...')}</span>
-                  </>
+              {/* Inline Action Button */}
+              <div className="absolute right-1.5 top-1/2 -translate-y-1/2">
+                {isPhoneVerified ? (
+                  <button
+                    type="button"
+                    onClick={resetOtpState}
+                    className="px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:text-[#0F172A] rounded-lg hover:bg-white border border-transparent hover:border-slate-200 transition-colors flex items-center gap-1 cursor-pointer"
+                    title={lang === 'hi' ? 'नंबर बदलें' : 'Change Phone'}
+                  >
+                    <Edit2 className="w-3 h-3" />
+                    <span>{lang === 'hi' ? 'बदलें' : 'Change'}</span>
+                  </button>
                 ) : (
-                  <>
-                    <Sparkles className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-                    <span>{t.aiWriteDesc || (isHi ? 'AI से विवरण लिखें' : 'Write with AI')}</span>
-                  </>
+                  <button
+                    type="button"
+                    disabled={!isPhoneComplete || isSendingOtp}
+                    onClick={handleSendOtp}
+                    className="px-3.5 py-1.5 bg-[#0F172A] hover:bg-[#1E293B] disabled:bg-slate-200 disabled:text-slate-400 active:scale-95 text-white text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed whitespace-nowrap"
+                  >
+                    {isSendingOtp ? (
+                      <>
+                        <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                        <span>{t.sendingOtp}</span>
+                      </>
+                    ) : (
+                      <span>{otpSent ? t.resendOtp : t.sendOtp}</span>
+                    )}
+                  </button>
                 )}
-              </button>
-              {isSpeechSupported && (
-                <button
-                  type="button"
-                  onClick={handleToggleVoiceInput}
-                  disabled={isSubmitting || isGeneratingAi}
-                  aria-pressed={isListening}
-                  title={
-                    isListening
-                      ? (isHi ? 'रिकॉर्डिंग रोकें' : 'Stop recording')
-                      : (isHi ? 'बोलकर लिखें' : 'Speak')
-                  }
-                  className={
-                    isListening
-                      ? 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-red-50 text-red-600 border border-red-200 shadow-2xs animate-pulse active:scale-95 transition-all duration-150 cursor-pointer'
-                      : 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold text-slate-700 bg-slate-100/90 border border-slate-200/80 shadow-2xs hover:bg-blue-50 hover:text-blue-700 hover:border-blue-200 active:scale-95 transition-all duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
-                  }
-                >
-                  {isListening ? (
-                    <>
-                      <MicOff className="w-3.5 h-3.5 text-red-600 shrink-0" />
-                      <span>{isHi ? 'सुन रहा हूँ...' : 'Listening...'}</span>
-                    </>
-                  ) : (
-                    <>
-                      <Mic className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                      <span>{isHi ? 'बोलकर लिखें' : 'Speak'}</span>
-                    </>
-                  )}
-                </button>
-              )}
+              </div>
             </div>
-            <span className="text-[11px] font-mono text-slate-400 shrink-0 ml-auto">
-              {formData.description.length} {lang === 'hi' ? 'अक्षर' : 'chars'}
-            </span>
-          </div>
-          <textarea
-            id="grievance-desc"
-            rows={4}
-            required
-            value={formData.description}
-            onChange={(e) => handleChange('description', e.target.value)}
-            onBlur={handleInputBlur}
-            placeholder={t.labelDescriptionHint}
-            className={`w-full p-3.5 rounded-xl border resize-none ${getFieldStateClasses(
-              errors.description
-            )} text-slate-900 placeholder-slate-400 focus:outline-none transition-all text-sm`}
-          />
-          <div className="flex items-center justify-between mt-1">
-            {errors.description ? (
-              <p className="text-xs text-red-600 flex items-center gap-1">
-                <AlertCircle className="w-3.5 h-3.5" />
-                {errors.description}
+
+            {errors.phone && !isPhoneVerified && (
+              <p className="mt-1.5 text-xs text-red-600 flex items-center gap-1">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                {errors.phone}
               </p>
-            ) : (
-              <span className="text-[11px] text-slate-400">
-                {lang === 'hi' ? 'न्यूनतम 10 अक्षर आवश्यक हैं' : 'Minimum 10 characters required'}
-              </span>
+            )}
+
+            {/* OTP Verification Box */}
+            {otpSent && !isPhoneVerified && (
+              <div className="mt-3 p-3.5 sm:p-4 bg-white border border-slate-200 rounded-xl space-y-3 shadow-xs">
+                <div className="flex items-center justify-between text-xs font-semibold text-slate-800">
+                  <span className="flex items-center gap-1.5 text-[#0F172A]">
+                    <KeyRound className="w-4 h-4 shrink-0 text-indigo-600" />
+                    <span>{t.otpLabel}</span>
+                  </span>
+                  <span className="text-[11px] font-mono text-slate-500 font-semibold">
+                    +91 {formData.phone}
+                  </span>
+                </div>
+
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full">
+                  <input
+                    ref={otpInputRef}
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={OTP_LENGTH}
+                    value={otpCode}
+                    onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
+                    onBlur={handleInputBlur}
+                    placeholder="------"
+                    className="flex-1 min-w-0 w-full sm:w-auto min-h-[42px] px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-slate-900 font-mono text-center text-lg tracking-widest font-bold focus:outline-none focus:bg-white focus:ring-4 focus:ring-slate-900/5 focus:border-[#0F172A] transition-[border-color,box-shadow,background-color] duration-150"
+                  />
+                  <button
+                    type="button"
+                    disabled={otpCode.length !== OTP_LENGTH || isVerifyingOtp}
+                    onClick={handleVerifyOtp}
+                    className="w-full sm:w-auto shrink-0 min-h-[42px] px-4 py-2 bg-[#0F172A] hover:bg-[#1E293B] disabled:bg-slate-200 disabled:text-slate-400 text-white font-semibold text-xs sm:text-sm rounded-lg transition-colors flex items-center justify-center gap-1.5 active:scale-95 whitespace-nowrap cursor-pointer disabled:cursor-not-allowed"
+                  >
+                    {isVerifyingOtp ? (
+                      <RefreshCw className="w-4 h-4 animate-spin shrink-0" />
+                    ) : (
+                      <Check className="w-4 h-4 shrink-0" />
+                    )}
+                    <span>{isVerifyingOtp ? t.verifyingOtp : t.verifyOtp}</span>
+                  </button>
+                </div>
+
+                <div className="flex items-center justify-between text-[11px] text-slate-500 pt-0.5">
+                  <span>
+                    {resendCooldown > 0 ? (
+                      <span className="text-slate-500 font-medium">
+                        {lang === 'hi' ? `पुनः भेजें (${resendCooldown}s)` : `Resend in ${resendCooldown}s`}
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={handleSendOtp}
+                        className="text-indigo-700 font-semibold hover:underline cursor-pointer"
+                      >
+                        {t.resendOtp}
+                      </button>
+                    )}
+                  </span>
+                  <span className="text-slate-400">
+                    {isDevOtp ? (
+                      <span className="text-emerald-700 font-semibold">Dev Mode (123456)</span>
+                    ) : (
+                      'SMS OTP via Firebase'
+                    )}
+                  </span>
+                </div>
+              </div>
             )}
           </div>
-        </div>
+
+          {/* Email (Optional) — for resolution notification */}
+          <div>
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <label htmlFor="grievance-email" className="block text-[13px] font-semibold text-slate-800">
+                {lang === 'hi' ? 'ईमेल पता' : 'Email Address'}
+              </label>
+              <span className="text-[11px] font-medium text-slate-400">
+                {lang === 'hi' ? 'वैकल्पिक' : 'Optional'}
+              </span>
+            </div>
+            <div className="relative">
+              <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                id="grievance-email"
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                value={formData.email}
+                onChange={(e) => handleChange('email', e.target.value)}
+                onBlur={handleInputBlur}
+                placeholder={lang === 'hi' ? 'उदा. ram@example.com' : 'e.g. ram@example.com'}
+                className="w-full min-h-[46px] pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200/90 bg-white hover:border-slate-300 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#0F172A] focus:ring-4 focus:ring-slate-900/5 transition-[border-color,box-shadow] duration-150 text-sm"
+              />
+            </div>
+            <p className="text-[11px] text-slate-500 mt-1">
+              {lang === 'hi'
+                ? 'शिकायत निस्तारण होने पर ईमेल सूचना प्राप्त करने के लिए दर्ज करें।'
+                : 'Get notified by email as soon as your complaint is resolved.'}
+            </p>
+            {errors.email && (
+              <p className="mt-1 text-xs text-red-600 flex items-center gap-1">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                {errors.email}
+              </p>
+            )}
+          </div>
+        </section>
+
+        {/* Section 02: Location & Issue Type */}
+        <section className="rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4 sm:p-5 space-y-5">
+          <div className="flex items-center gap-2.5 pb-2.5 border-b border-slate-200/70">
+            <span className="w-6 h-6 rounded-md bg-[#0F172A] text-white text-[11px] font-bold flex items-center justify-center shrink-0 tabular-nums">
+              02
+            </span>
+            <h4 className="text-[13px] font-bold text-slate-900 tracking-tight">
+              {isHi ? 'वार्ड और समस्या की श्रेणी' : 'Location & Issue Type'}
+            </h4>
+          </div>
+
+          {/* Ward Selection (1-7) */}
+          <div>
+            <div className="flex items-center justify-between gap-2 mb-1">
+              <label className="block text-[13px] font-semibold text-slate-800">
+                {t.labelWard} (1–7) <span className="text-rose-500">*</span>
+              </label>
+              {formData.ward && (
+                <span className="text-[11px] font-semibold text-[#0F172A] bg-white px-2 py-0.5 rounded-full border border-slate-200 shadow-2xs">
+                  {lang === 'hi' ? `वार्ड ${formData.ward} चयनित` : `Ward ${formData.ward}`}
+                </span>
+              )}
+            </div>
+            <p className="text-[11px] text-slate-500 mb-2.5">
+              {lang === 'hi'
+                ? 'ग्राम पंचायत सहरी का वह वार्ड चुनें जहां समस्या स्थित है:'
+                : 'Select the ward where the issue is located:'}
+            </p>
+            <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
+              {WARDS.map((w) => {
+                const isSelected = formData.ward === w;
+                return (
+                  <button
+                    key={w}
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => handleChange('ward', w)}
+                    className={`min-h-[42px] px-2 py-2 rounded-xl text-xs font-semibold border transition-[background-color,color,border-color,transform] duration-150 flex items-center justify-center cursor-pointer active:scale-95 tabular-nums ${
+                      isSelected
+                        ? 'bg-[#0F172A] text-white border-[#0F172A] shadow-sm'
+                        : 'bg-white text-slate-700 border-slate-200/90 hover:border-slate-400 hover:text-slate-900'
+                    }`}
+                  >
+                    {lang === 'hi' ? `वार्ड ${w}` : `Ward ${w}`}
+                  </button>
+                );
+              })}
+            </div>
+            {errors.ward && (
+              <p className="mt-1.5 text-xs text-red-600 flex items-center gap-1">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                {errors.ward}
+              </p>
+            )}
+          </div>
+
+          {/* Category Vector Icon Cards */}
+          <div>
+            <label className="block text-[13px] font-semibold text-slate-800 mb-2.5">
+              {t.labelCategory} <span className="text-rose-500">*</span>
+            </label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {categories.map((cat) => {
+                const isSelected = formData.category === cat.id;
+                const CategoryIcon = cat.Icon;
+                return (
+                  <div
+                    key={cat.id}
+                    role="button"
+                    tabIndex={0}
+                    aria-pressed={isSelected}
+                    aria-label={cat.label}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => handleChange('category', cat.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        handleChange('category', cat.id);
+                      }
+                    }}
+                    className={`relative flex items-center gap-3 p-3 rounded-xl border transition-[border-color,background-color,box-shadow] duration-150 select-none cursor-pointer active:scale-[0.99] ${
+                      isSelected
+                        ? 'border-[#0F172A] bg-white shadow-sm ring-1 ring-[#0F172A]/10'
+                        : 'border-slate-200/90 bg-white hover:border-slate-300'
+                    }`}
+                  >
+                    <span
+                      className={`w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 transition-colors duration-150 ${
+                        isSelected ? cat.activeIconBg : cat.iconBg
+                      }`}
+                    >
+                      <CategoryIcon className="w-[18px] h-[18px] stroke-[2]" />
+                    </span>
+                    <div className="min-w-0 flex-1 pr-5">
+                      <p className={`text-[13px] font-bold leading-tight truncate ${
+                        isSelected ? 'text-[#0F172A]' : 'text-slate-800'
+                      }`}>
+                        {cat.label}
+                      </p>
+                      <span className="text-[11px] text-slate-500 block mt-0.5 truncate">
+                        {cat.sublabel}
+                      </span>
+                    </div>
+                    <span
+                      className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 transition-colors duration-150 ${
+                        isSelected
+                          ? 'bg-[#0F172A] border-[#0F172A] text-white'
+                          : 'border-slate-300 bg-slate-50'
+                      }`}
+                      aria-hidden="true"
+                    >
+                      {isSelected && <Check className="w-3 h-3 stroke-[2.8]" />}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+            {errors.category && (
+              <p className="mt-1.5 text-xs text-red-600 flex items-center gap-1">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                {errors.category}
+              </p>
+            )}
+          </div>
+        </section>
+
+        {/* Section 03: Evidence & Details */}
+        <section className="rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4 sm:p-5 space-y-5">
+          <div className="flex items-center gap-2.5 pb-2.5 border-b border-slate-200/70">
+            <span className="w-6 h-6 rounded-md bg-[#0F172A] text-white text-[11px] font-bold flex items-center justify-center shrink-0 tabular-nums">
+              03
+            </span>
+            <h4 className="text-[13px] font-bold text-slate-900 tracking-tight">
+              {isHi ? 'फोटो और विवरण' : 'Evidence & Description'}
+            </h4>
+          </div>
+
+          {/* Photo Upload (Above Description for AI Vision workflow) */}
+          <div>
+            <label className="block text-[13px] font-semibold text-slate-800 mb-1">
+              {t.labelPhoto} <span className="text-rose-500">*</span>
+            </label>
+            <p className="text-[11px] text-slate-500 mb-2.5">
+              {t.labelPhotoHint}
+            </p>
+
+            {imagePreview ? (
+              <div className="inline-flex flex-col sm:flex-row sm:items-center gap-3 p-2.5 rounded-xl border border-slate-200 bg-white shadow-xs">
+                <div className="relative rounded-lg overflow-hidden shrink-0">
+                  <img
+                    src={imagePreview}
+                    alt="Selected Preview"
+                    className="w-44 h-32 object-cover"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleRemoveImage}
+                    className="absolute top-2 right-2 bg-[#0F172A]/85 hover:bg-rose-600 text-white p-1.5 rounded-full shadow-md transition-colors focus:outline-none cursor-pointer"
+                    title={lang === 'hi' ? 'फोटो हटाएं' : 'Remove photo'}
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+                <div className="pr-2 space-y-1">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2.5 py-1 rounded-full">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>{lang === 'hi' ? 'फोटो संलग्न' : 'Photo Attached'}</span>
+                  </span>
+                  <p className="text-[11px] text-slate-500 leading-snug max-w-[200px]">
+                    {isHi
+                      ? 'अब आप नीचे "AI से विवरण लिखें" का उपयोग कर सकते हैं।'
+                      : 'You can now use "Write with AI" below to draft details.'}
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <label
+                className={`flex flex-col items-center justify-center border border-dashed ${
+                  errors.photo
+                    ? 'border-red-400 bg-red-50/30'
+                    : 'border-slate-300 bg-white hover:border-[#0F172A]/50 hover:bg-slate-50/40'
+                } rounded-xl px-4 py-6 transition-colors duration-150 group ${
+                  isCompressingImage ? 'cursor-wait opacity-80' : 'cursor-pointer'
+                }`}
+              >
+                <div className="w-11 h-11 rounded-xl bg-slate-100 text-[#0F172A] border border-slate-200/80 flex items-center justify-center group-hover:scale-105 group-hover:bg-[#0F172A] group-hover:text-white transition-[transform,background-color,color] duration-150 mb-2.5">
+                  {isCompressingImage ? (
+                    <RefreshCw className="w-5 h-5 animate-spin" />
+                  ) : (
+                    <UploadCloud className="w-5 h-5" />
+                  )}
+                </div>
+                <span className="text-xs sm:text-sm font-semibold text-slate-800 group-hover:text-[#0F172A]">
+                  {isCompressingImage
+                    ? (isHi ? 'फोटो कंप्रेस हो रही है...' : 'Compressing photo...')
+                    : (lang === 'hi' ? 'फोटो चुनें या कैमरे से खींचें' : 'Tap to upload or take a photo')}
+                </span>
+                <span className="text-[11px] text-slate-400 mt-0.5">
+                  {isCompressingImage
+                    ? (isHi ? 'कृपया कुछ क्षण प्रतीक्षा करें...' : 'Please wait a moment...')
+                    : 'PNG, JPG, JPEG · Max 10MB'}
+                </span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  disabled={isCompressingImage}
+                  onChange={handleImageChange}
+                  className="sr-only"
+                />
+              </label>
+            )}
+            {errors.photo && (
+              <p className="mt-1.5 text-xs text-red-600 flex items-center gap-1">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                {errors.photo}
+              </p>
+            )}
+          </div>
+
+          {/* Description Textarea with Integrated AI & Voice Toolbar */}
+          <div>
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <label htmlFor="grievance-desc" className="block text-[13px] font-semibold text-slate-800 shrink-0">
+                {t.labelDescription} <span className="text-rose-500">*</span>
+              </label>
+              <span className="text-[11px] font-mono text-slate-500 tabular-nums shrink-0">
+                {formData.description.length} {lang === 'hi' ? 'अक्षर' : 'chars'}
+              </span>
+            </div>
+
+            <div
+              className={`rounded-xl border overflow-hidden transition-[border-color,box-shadow] duration-150 ${
+                errors.description
+                  ? 'border-red-400 bg-red-50/20 focus-within:border-red-500 focus-within:ring-4 focus-within:ring-red-500/10'
+                  : 'border-slate-200/90 bg-white hover:border-slate-300 focus-within:border-[#0F172A] focus-within:ring-4 focus-within:ring-slate-900/5'
+              }`}
+            >
+              <textarea
+                id="grievance-desc"
+                rows={4}
+                required
+                value={formData.description}
+                onChange={(e) => handleChange('description', e.target.value)}
+                onBlur={handleInputBlur}
+                placeholder={t.labelDescriptionHint}
+                className="w-full p-3.5 bg-transparent border-0 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-0 resize-none text-sm leading-relaxed"
+              />
+
+              {/* Subtle Integrated Assist Toolbar */}
+              <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-t border-slate-100 bg-slate-50/70">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleAiGenerateDescription}
+                    disabled={isGeneratingAi || isCompressingImage}
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold text-indigo-700 bg-indigo-50/90 border border-indigo-200/80 shadow-2xs hover:bg-indigo-100/80 hover:border-indigo-300 active:scale-95 transition-all duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                    title={isHi ? 'फोटो देखकर AI से विवरण लिखवाएं' : 'Auto-write description from photo using AI'}
+                  >
+                    {isGeneratingAi ? (
+                      <>
+                        <RefreshCw className="w-3.5 h-3.5 animate-spin text-indigo-600 shrink-0" />
+                        <span>{t.aiAnalyzing || (isHi ? 'AI फोटो देख रहा है...' : 'Analyzing photo...')}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                        <span>{t.aiWriteDesc || (isHi ? 'AI से विवरण लिखें' : 'Write with AI')}</span>
+                      </>
+                    )}
+                  </button>
+
+                  {isSpeechSupported && (
+                    <button
+                      type="button"
+                      onClick={handleToggleVoiceInput}
+                      disabled={isSubmitting || isGeneratingAi}
+                      aria-pressed={isListening}
+                      title={
+                        isListening
+                          ? (isHi ? 'रिकॉर्डिंग रोकें' : 'Stop recording')
+                          : (isHi ? 'बोलकर लिखें' : 'Speak')
+                      }
+                      className={
+                        isListening
+                          ? 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-red-50 text-red-600 border border-red-200 shadow-2xs animate-pulse active:scale-95 transition-colors duration-150 cursor-pointer'
+                          : 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-100 hover:border-slate-300 active:scale-95 transition-colors duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
+                      }
+                    >
+                      {isListening ? (
+                        <>
+                          <MicOff className="w-3.5 h-3.5 text-red-600 shrink-0" />
+                          <span>{isHi ? 'सुन रहा हूँ...' : 'Listening...'}</span>
+                        </>
+                      ) : (
+                        <>
+                          <Mic className="w-3.5 h-3.5 text-slate-600 shrink-0" />
+                          <span>{isHi ? 'बोलकर लिखें' : 'Speak'}</span>
+                        </>
+                      )}
+                    </button>
+                  )}
+                </div>
+
+                <span className="text-[11px] text-slate-400">
+                  {lang === 'hi' ? 'न्यूनतम 10 अक्षर' : 'Min 10 chars'}
+                </span>
+              </div>
+            </div>
+
+            {errors.description && (
+              <p className="mt-1.5 text-xs text-red-600 flex items-center gap-1">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                {errors.description}
+              </p>
+            )}
+          </div>
+        </section>
 
       </div>{/* end scrollable body */}
 
-      {/* ── Sticky Submit Footer ── */}
+      {/* ── Submit Footer ── */}
       <div
-        className="shrink-0 px-4 sm:px-6 pt-3 border-t border-slate-100 bg-white"
+        className="shrink-0 px-4 sm:px-6 pt-3.5 border-t border-slate-200/80 bg-slate-50/80"
         style={{ paddingBottom: 'max(16px, env(safe-area-inset-bottom))' }}
       >
         {/* Mandatory GPS location status indicator */}
         {locationStatus !== 'idle' && (
-          <div className="mb-2.5">
+          <div className="mb-3">
             {locationStatus === 'fetching' && (
-              <div className="flex items-center gap-1.5 text-[11px] text-blue-700 font-medium">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-50 border border-blue-200/70 text-[11px] text-blue-700 font-medium">
                 <RefreshCw className="w-3.5 h-3.5 animate-spin shrink-0" />
                 <span>{isHi ? 'लोकेशन जुड़ रही है...' : 'Fetching location...'}</span>
               </div>
             )}
             {locationStatus === 'captured' && (
-              <div className="flex items-center gap-1.5 text-[11px] text-emerald-700 font-medium">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200/80 text-[11px] text-emerald-700 font-semibold">
                 <MapPin className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                 <span>{isHi ? 'लोकेशन प्राप्त हुई' : 'Location captured'}</span>
               </div>
             )}
             {locationStatus === 'unavailable' && (
-              <div className="flex items-start justify-between gap-2.5 p-2.5 rounded-lg bg-red-50 border border-red-200 text-[11px] text-red-700">
+              <div className="flex items-start justify-between gap-2.5 p-2.5 rounded-xl bg-red-50 border border-red-200 text-[11px] text-red-700">
                 <span className="flex items-start gap-1.5 min-w-0 leading-snug">
                   <MapPin className="w-3.5 h-3.5 text-red-600 shrink-0 mt-0.5" />
                   <span>
@@ -2042,7 +2139,7 @@ const GrievanceForm = ({ onSuccessClose }) => {
                 <button
                   type="button"
                   onClick={requestUserLocation}
-                  className="px-2.5 py-1 rounded-md bg-white border border-red-300 text-red-700 hover:bg-red-100 font-bold shrink-0 cursor-pointer transition-colors whitespace-nowrap"
+                  className="px-2.5 py-1 rounded-lg bg-white border border-red-300 text-red-700 hover:bg-red-100 font-semibold shrink-0 cursor-pointer transition-colors whitespace-nowrap"
                 >
                   {isHi ? 'पुनः प्रयास' : 'Retry'}
                 </button>
@@ -2054,7 +2151,7 @@ const GrievanceForm = ({ onSuccessClose }) => {
         <button
           type="submit"
           disabled={isSubmitting || isCompressingImage || !hasValidLocation}
-          className="w-full min-h-[48px] px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold text-sm sm:text-base shadow-sm transition-all flex items-center justify-center gap-2 focus:outline-none focus:ring-4 focus:ring-blue-600/30 cursor-pointer"
+          className="w-full min-h-[50px] px-6 py-3 rounded-xl bg-[#0F172A] hover:bg-[#1E293B] active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold text-sm sm:text-[15px] shadow-[0_4px_14px_-2px_rgba(15,23,42,0.35),inset_0_1px_0_rgba(255,255,255,0.12)] hover:shadow-[0_6px_18px_-2px_rgba(15,23,42,0.45)] transition-[transform,background-color,box-shadow] duration-200 flex items-center justify-center gap-2 focus:outline-none focus:ring-4 focus:ring-slate-900/20 cursor-pointer"
         >
           {isSubmitting ? (
             <>
@@ -2073,7 +2170,7 @@ const GrievanceForm = ({ onSuccessClose }) => {
             </>
           ) : (
             <>
-              <Send className="w-4 h-4" />
+              <Send className="w-4 h-4 text-indigo-300" />
               <span>{t.btnSubmit}</span>
             </>
           )}

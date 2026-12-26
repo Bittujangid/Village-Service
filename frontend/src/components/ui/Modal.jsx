@@ -61,18 +61,18 @@ const Modal = ({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Pinned Civic Header */}
-        <div className="shrink-0 px-4 sm:px-6 py-3.5 border-b border-slate-100 bg-white">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center border border-blue-100 shrink-0">
+        <div className="shrink-0 px-4 sm:px-6 py-4 bg-[#0F172A] border-b border-slate-800">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-white/10 text-indigo-200 flex items-center justify-center border border-white/15 shrink-0">
                 {icon || <FileText className="w-4 h-4" />}
               </div>
               <div className="min-w-0">
-                <h3 className="text-base font-bold text-slate-900 tracking-tight truncate">
+                <h3 className="text-[15px] sm:text-base font-bold text-white tracking-tight truncate">
                   {title}
                 </h3>
                 {subtitle && (
-                  <p className="text-[11px] text-slate-500 truncate mt-0.5">
+                  <p className="text-[11px] text-slate-300 truncate mt-0.5">
                     {subtitle}
                   </p>
                 )}
@@ -81,7 +81,7 @@ const Modal = ({
             <button
               type="button"
               onClick={onClose}
-              className="w-11 h-11 flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition active:scale-95 shrink-0 cursor-pointer"
+              className="w-9 h-9 flex items-center justify-center rounded-full text-slate-300 hover:text-white hover:bg-white/10 transition-colors active:scale-95 shrink-0 cursor-pointer"
               aria-label="बंद करें (Close modal)"
             >
               <X className="w-5 h-5" />
