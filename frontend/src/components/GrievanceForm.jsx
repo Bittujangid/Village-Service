@@ -492,6 +492,7 @@ const GrievanceForm = ({ onSuccessClose }) => {
   const [isCompressingImage, setIsCompressingImage] = useState(false);
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const submitLockRef = useRef(false); // Synchronous guard against rapid double-taps before re-render
   const [isGeneratingAi, setIsGeneratingAi] = useState(false);
   // Pick the active language half from a bilingual "Hindi / English" backend message
   const pickActiveLangMessage = (rawMessage, fallbackHi, fallbackEn) => {
@@ -1573,6 +1574,11 @@ const GrievanceForm = ({ onSuccessClose }) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    // Ignore rapid double-taps synchronously before React flushes disabled state
+    if (submitLockRef.current) {
+      return;
+    }
+
     // Wait until client-side image compression finishes before submitting
     if (isCompressingImage) {
       return;
@@ -1608,6 +1614,7 @@ const GrievanceForm = ({ onSuccessClose }) => {
       return;
     }
 
+    submitLockRef.current = true;
     setIsSubmitting(true);
     try {
       // Step 3: Build FormData (including optional GPS coords) and send to backend API
@@ -1637,14 +1644,32 @@ const GrievanceForm = ({ onSuccessClose }) => {
       );
     } catch (error) {
       console.error('Complaint submit error:', error);
-      const errorMessage =
-        error?.response?.data?.message ||
-        error?.message ||
-        (isHi
-          ? 'शिकायत दर्ज नहीं हो सकी। कृपया दोबारा कोशिश करें।'
-          : 'Failed to submit complaint. Please try again.');
+      // Keep form data intact on error/timeout so the citizen can retry safely
+      const isTimeout =
+        error?.code === 'ECONNABORTED' ||
+        (typeof error?.message === 'string' && error.message.toLowerCase().includes('timeout'));
+      const isNetworkDrop = !error?.response && !isTimeout;
+
+      let errorMessage;
+      if (isTimeout) {
+        errorMessage = isHi
+          ? 'नेटवर्क धीमा होने से अनुरोध में अधिक समय लग गया। आपकी जानकारी सुरक्षित है, कृपया पुनः प्रयास करें।'
+          : 'Request timed out due to slow network. Your form details are safe—please try again.';
+      } else if (isNetworkDrop) {
+        errorMessage = isHi
+          ? 'इंटरनेट कनेक्शन बाधित हो गया। आपकी जानकारी सुरक्षित है, कृपया कनेक्शन जांचकर पुनः प्रयास करें।'
+          : 'Network connection failed. Your form details are safe—please check your internet and retry.';
+      } else {
+        errorMessage =
+          error?.response?.data?.message ||
+          error?.message ||
+          (isHi
+            ? 'शिकायत दर्ज नहीं हो सकी। कृपया दोबारा कोशिश करें।'
+            : 'Failed to submit complaint. Please try again.');
+      }
       toast.error(errorMessage);
     } finally {
+      submitLockRef.current = false;
       setIsSubmitting(false);
     }
   };
@@ -2802,12 +2827,13 @@ const GrievanceForm = ({ onSuccessClose }) => {
         <button
           type="submit"
           disabled={isSubmitting || isCompressingImage || !hasValidLocation}
+          aria-busy={isSubmitting}
           className="w-full min-h-[50px] px-6 py-3 rounded-xl bg-[#0F172A] hover:bg-[#1E293B] active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold text-sm sm:text-[15px] shadow-[0_4px_14px_-2px_rgba(15,23,42,0.35),inset_0_1px_0_rgba(255,255,255,0.12)] hover:shadow-[0_6px_18px_-2px_rgba(15,23,42,0.45)] transition-[transform,background-color,box-shadow] duration-200 flex items-center justify-center gap-2 focus:outline-none focus:ring-4 focus:ring-slate-900/20 cursor-pointer"
         >
           {isSubmitting ? (
             <>
-              <RefreshCw className="w-4 h-4 animate-spin" />
-              <span>{t.btnSubmitting}</span>
+              <RefreshCw className="w-4 h-4 animate-spin shrink-0" />
+              <span>{isHi ? 'दर्ज हो रहा है...' : 'Submitting...'}</span>
             </>
           ) : isCompressingImage ? (
             <>
