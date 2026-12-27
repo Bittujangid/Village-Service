@@ -1,7 +1,8 @@
 import React, { useState, useEffect, Suspense, lazy } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Bell,
+  Home,
   LogOut,
   SlidersHorizontal,
   RefreshCw,
@@ -1375,11 +1376,16 @@ const AdminDashboard = () => {
 
       {/* 1. Deep Charcoal Navy Sticky Admin Header */}
       <header className="sticky top-0 z-40 w-full bg-gradient-to-r from-[#0F172A] via-[#16213E] to-[#0F172A] shadow-sm shadow-slate-950/15">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex items-center justify-between gap-3">
-          {/* Left: Portal Identity */}
-          <div className="flex items-center gap-2.5 min-w-0">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2 sm:gap-3">
+          {/* Left: Clickable Portal Identity (navigates to Home without logging out) */}
+          <Link
+            to="/"
+            className="group flex items-center gap-2 sm:gap-2.5 min-w-0 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-400/50"
+            title={isHi ? 'मुख्य पृष्ठ पर जाएं' : 'Go to Home Page'}
+            aria-label={isHi ? 'मुख्य पृष्ठ पर जाएं' : 'Go to Home Page'}
+          >
             {avatarError ? (
-              <div className="w-10 h-10 rounded-full bg-white/10 border border-white/20 text-indigo-200 flex items-center justify-center shrink-0">
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/10 border border-white/20 text-indigo-200 flex items-center justify-center shrink-0">
                 <ShieldCheck className="w-5 h-5" />
               </div>
             ) : (
@@ -1387,12 +1393,12 @@ const AdminDashboard = () => {
                 src="/sarpanch.png"
                 alt={isHi ? 'श्री लखन गुर्जर (सरपंच)' : 'Shree Lakhan Gurjar (Sarpanch)'}
                 onError={() => setAvatarError(true)}
-                className="w-10 h-10 rounded-full object-cover object-[center_20%] border border-white/20 bg-slate-800 shrink-0"
+                className="w-9 h-9 sm:w-10 sm:h-10 rounded-full object-cover object-[center_20%] border border-white/20 bg-slate-800 shrink-0 group-hover:border-indigo-300/60 transition-colors"
               />
             )}
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h1 className="text-sm sm:text-base font-bold text-white tracking-tight truncate">
+                <h1 className="text-sm sm:text-base font-bold text-white group-hover:text-indigo-100 tracking-tight truncate transition-colors">
                   {isHi ? 'ग्राम पंचायत सहरी' : 'Gram Panchayat Sahari'}
                 </h1>
                 <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md bg-indigo-400/15 border border-indigo-300/30 text-indigo-200 text-[10px] font-bold tracking-wider uppercase shrink-0">
@@ -1403,11 +1409,11 @@ const AdminDashboard = () => {
                 {isHi ? 'प्रशासनिक नियंत्रण डैशबोर्ड' : 'Administration Control Console'}
               </p>
             </div>
-          </div>
+          </Link>
 
-          {/* Right: Utility Capsule + Logout */}
-          <div className="flex items-center gap-2 shrink-0">
-            <div className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/10 p-1">
+          {/* Right: Utility Capsule + Home + Logout */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <div className="inline-flex items-center gap-0.5 sm:gap-1 rounded-full border border-white/15 bg-white/10 p-1">
               <button
                 type="button"
                 onClick={handleRefreshAll}
@@ -1429,7 +1435,7 @@ const AdminDashboard = () => {
                 <button
                   type="button"
                   onClick={() => { if (lang !== 'hi') toggleLang(); }}
-                  className={`rounded-full px-2.5 py-1 text-xs transition-colors duration-150 cursor-pointer whitespace-nowrap ${
+                  className={`rounded-full px-2 sm:px-2.5 py-1 text-xs transition-colors duration-150 cursor-pointer whitespace-nowrap ${
                     isHi
                       ? 'bg-white text-[#0F172A] font-semibold'
                       : 'text-slate-300 hover:text-white font-medium'
@@ -1441,7 +1447,7 @@ const AdminDashboard = () => {
                 <button
                   type="button"
                   onClick={() => { if (lang !== 'en') toggleLang(); }}
-                  className={`rounded-full px-2.5 py-1 text-xs transition-colors duration-150 cursor-pointer whitespace-nowrap ${
+                  className={`rounded-full px-2 sm:px-2.5 py-1 text-xs transition-colors duration-150 cursor-pointer whitespace-nowrap ${
                     !isHi
                       ? 'bg-white text-[#0F172A] font-semibold'
                       : 'text-slate-300 hover:text-white font-medium'
@@ -1453,10 +1459,20 @@ const AdminDashboard = () => {
               </div>
             </div>
 
+            <Link
+              to="/"
+              className="px-2 sm:px-3 py-1.5 rounded-full text-xs font-semibold bg-white/10 hover:bg-white/15 border border-white/15 text-slate-200 hover:text-white inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+              aria-label={isHi ? 'मुख्य पृष्ठ' : 'Home'}
+              title={isHi ? 'मुख्य पृष्ठ पर जाएं' : 'Go to Home Page'}
+            >
+              <Home className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden sm:inline">{isHi ? 'मुख्य पृष्ठ' : 'Home'}</span>
+            </Link>
+
             <button
               type="button"
               onClick={handleLogout}
-              className="px-3 py-1.5 rounded-full text-xs font-semibold bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/35 text-rose-200 hover:text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+              className="px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-semibold bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/35 text-rose-200 hover:text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
               aria-label={isHi ? 'लॉगआउट' : 'Logout'}
               title={isHi ? 'लॉगआउट' : 'Logout'}
             >

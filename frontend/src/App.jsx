@@ -153,6 +153,9 @@ function App() {
                   }
                 />
 
+                {/* Convenience redirect for /admin -> dashboard (or login if signed out) */}
+                <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
+
                 {/* Catch-all route redirects to home */}
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
