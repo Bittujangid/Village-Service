@@ -1943,16 +1943,20 @@ const GrievanceForm = ({ onSuccessClose }) => {
         {isSpeechSupported && (
           <div className="space-y-2">
             {voiceFillStatus === 'listening' ? (
-              <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  <span className="w-10 h-10 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0 animate-pulse">
+              <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-rose-600 via-pink-600 to-rose-500 border border-rose-300/50 px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-[0_10px_26px_-6px_rgba(225,29,72,0.52),inset_0_1px_0_rgba(255,255,255,0.25)]">
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -top-12 -right-8 w-44 h-44 rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.24)_0%,rgba(255,255,255,0)_70%)]"
+                />
+                <div className="relative flex items-center gap-3 min-w-0">
+                  <span className="w-10 h-10 rounded-xl bg-white text-rose-600 flex items-center justify-center shrink-0 animate-pulse shadow-[0_0_16px_rgba(255,255,255,0.45)]">
                     <Mic className="w-5 h-5" />
                   </span>
                   <div className="min-w-0">
-                    <p className="text-[13px] font-bold text-rose-900">
+                    <p className="text-[13px] font-bold text-white leading-tight">
                       {isHi ? 'सुन रहे हैं...' : 'Listening...'}
                     </p>
-                    <p className="text-[11px] text-rose-700 leading-snug">
+                    <p className="text-[11px] text-rose-100 leading-snug mt-0.5">
                       {isHi
                         ? 'अपना नाम, वार्ड नंबर और समस्या बोलकर बताएं।'
                         : 'Speak your name, ward number, and issue clearly.'}
@@ -1962,22 +1966,26 @@ const GrievanceForm = ({ onSuccessClose }) => {
                 <button
                   type="button"
                   onClick={handleToggleVoiceFill}
-                  className="w-full sm:w-auto min-h-[40px] px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 active:scale-95 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shrink-0 cursor-pointer transition-colors"
+                  className="relative w-full sm:w-auto min-h-[40px] px-4 py-2 rounded-xl bg-white hover:bg-rose-50 active:scale-95 text-rose-700 text-xs font-bold flex items-center justify-center gap-1.5 shrink-0 cursor-pointer shadow-[0_4px_12px_rgba(15,23,42,0.2)] transition-colors"
                 >
                   <Square className="w-3.5 h-3.5 fill-current shrink-0" />
                   <span>{isHi ? 'रोकें' : 'Stop'}</span>
                 </button>
               </div>
             ) : voiceFillStatus === 'processing' ? (
-              <div className="rounded-2xl border border-slate-200 bg-[#0F172A] px-4 py-3.5 flex items-center gap-3 text-white">
-                <span className="w-10 h-10 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
-                  <RefreshCw className="w-5 h-5 text-indigo-300 animate-spin" />
+              <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-indigo-600 via-violet-600 to-blue-600 border border-indigo-300/40 px-4 py-3.5 flex items-center gap-3 text-white shadow-[0_10px_28px_-6px_rgba(79,70,229,0.5),inset_0_1px_0_rgba(255,255,255,0.28)]">
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -top-12 -right-8 w-44 h-44 rounded-full bg-[radial-gradient(circle,rgba(251,191,36,0.26)_0%,rgba(255,255,255,0)_70%)]"
+                />
+                <span className="relative w-10 h-10 rounded-xl bg-white/20 border border-white/35 flex items-center justify-center shrink-0">
+                  <RefreshCw className="w-5 h-5 text-amber-200 animate-spin" />
                 </span>
-                <div className="min-w-0">
+                <div className="relative min-w-0">
                   <p className="text-[13px] font-bold text-white">
                     {isHi ? 'फॉर्म भरा जा रहा है...' : 'Auto-filling form...'}
                   </p>
-                  <p className="text-[11px] text-slate-300 leading-snug">
+                  <p className="text-[11px] text-indigo-100 leading-snug">
                     {isHi
                       ? 'कृपया कुछ क्षण प्रतीक्षा करें।'
                       : 'Please wait a moment while we extract details.'}
@@ -1985,16 +1993,31 @@ const GrievanceForm = ({ onSuccessClose }) => {
                 </div>
               </div>
             ) : (
-              <div className="rounded-2xl bg-[#0F172A] border border-slate-800 px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  <span className="w-10 h-10 rounded-xl bg-white/10 border border-white/15 text-amber-300 flex items-center justify-center shrink-0">
+              <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-indigo-600 via-violet-600 to-blue-600 border border-indigo-300/40 px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-[0_10px_28px_-6px_rgba(79,70,229,0.5),inset_0_1px_0_rgba(255,255,255,0.28)]">
+                {/* Lightweight radial glow orb (zero blur filter for smooth Android rendering) */}
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -top-12 -right-8 w-44 h-44 rounded-full bg-[radial-gradient(circle,rgba(251,191,36,0.28)_0%,rgba(255,255,255,0)_70%)]"
+                />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -bottom-14 -left-10 w-40 h-40 rounded-full bg-[radial-gradient(circle,rgba(96,165,250,0.32)_0%,rgba(255,255,255,0)_70%)]"
+                />
+                <div className="relative flex items-center gap-3 min-w-0">
+                  <span className="w-10 h-10 rounded-xl bg-white/20 border border-white/35 text-amber-200 flex items-center justify-center shrink-0 shadow-[0_0_16px_rgba(253,224,71,0.32)]">
                     <Mic className="w-5 h-5" />
                   </span>
                   <div className="min-w-0">
-                    <p className="text-[13px] font-bold text-white leading-tight">
-                      {isHi ? 'बोलकर शिकायत दर्ज करें' : 'Speak Complaint'}
-                    </p>
-                    <p className="text-[11px] text-slate-300 leading-snug mt-0.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <p className="text-[13px] font-bold text-white leading-tight">
+                        {isHi ? 'बोलकर शिकायत दर्ज करें' : 'Speak Complaint'}
+                      </p>
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-300/20 border border-amber-200/45 text-amber-100 text-[10px] font-bold uppercase tracking-wider shrink-0">
+                        <Sparkles className="w-2.5 h-2.5" />
+                        <span>{isHi ? 'स्मार्ट AI' : 'Smart AI'}</span>
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-indigo-100 leading-snug mt-0.5">
                       {isHi
                         ? 'नाम, वार्ड और समस्या बताएं — फॉर्म अपने आप भर जाएगा'
                         : 'Speak your name, ward & issue to auto-fill the form'}
@@ -2005,9 +2028,9 @@ const GrievanceForm = ({ onSuccessClose }) => {
                   type="button"
                   onClick={handleToggleVoiceFill}
                   disabled={isSubmitting || isGeneratingAi}
-                  className="w-full sm:w-auto min-h-[40px] px-4 py-2 rounded-xl bg-white hover:bg-slate-100 disabled:opacity-60 active:scale-95 text-[#0F172A] text-xs font-bold flex items-center justify-center gap-1.5 shrink-0 cursor-pointer disabled:cursor-not-allowed transition-colors whitespace-nowrap"
+                  className="relative w-full sm:w-auto min-h-[40px] px-4 py-2 rounded-xl bg-white hover:bg-indigo-50 disabled:opacity-60 active:scale-95 text-indigo-700 text-xs font-bold flex items-center justify-center gap-1.5 shrink-0 cursor-pointer disabled:cursor-not-allowed shadow-[0_4px_14px_rgba(15,23,42,0.22)] transition-colors whitespace-nowrap"
                 >
-                  <Mic className="w-3.5 h-3.5 text-[#0F172A] shrink-0" />
+                  <Mic className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
                   <span>
                     {voiceFillStatus === 'success'
                       ? (isHi ? 'दोबारा बोलें' : 'Speak Again')
