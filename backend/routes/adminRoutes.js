@@ -13,12 +13,12 @@ router.post('/login', authLimiter, loginLimiterMiddleware, adminController.login
 // @route   POST /api/admin/forgot-password
 // @desc    Request password reset link via registered email
 // @access  Public
-router.post('/forgot-password', adminController.forgotPassword);
+router.post('/forgot-password', authLimiter, adminController.forgotPassword);
 
 // @route   POST /api/admin/reset-password/:token
 // @desc    Reset password using email token
 // @access  Public
-router.post('/reset-password/:token', adminController.resetPassword);
+router.post('/reset-password/:token', authLimiter, adminController.resetPassword);
 
 // @route   GET /api/admin/complaints
 // @desc    Get paginated and filtered list of complaints
