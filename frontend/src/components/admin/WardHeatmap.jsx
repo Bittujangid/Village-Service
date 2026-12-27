@@ -39,12 +39,13 @@ const WardHeatmap = ({
     return cat;
   };
 
-  // Helper to determine ward severity tier
+  // Determine ward severity tier using a single consistent Resolution Rate scale
   const getSeverityTier = (ward) => {
-    const { totalComplaints, openCount, resolutionRate, wardNumber } = ward;
-    
-    // If 0 total complaints or 0 open complaints, optimal
-    if (totalComplaints === 0 || openCount === 0) {
+    const { totalComplaints, openCount, resolutionRate } = ward;
+    const rate = Number(resolutionRate) || 0;
+
+    // Green (>80% Resolved, or no open/pending complaints)
+    if (totalComplaints === 0 || openCount === 0 || rate > 80) {
       return {
         tier: 'optimal',
         bgClass: 'bg-emerald-50/80 hover:bg-emerald-50',
@@ -56,8 +57,8 @@ const WardHeatmap = ({
       };
     }
 
-    // High urgency: resolutionRate < 50% or severityScore >= 1.2 or isCriticalWard with open backlog
-    if (resolutionRate < 50 || ward.severityScore >= 1.2 || (wardNumber === criticalWard && openCount >= 2)) {
+    // Red (<50% Resolved)
+    if (rate < 50) {
       return {
         tier: 'critical',
         bgClass: 'bg-rose-50/90 hover:bg-rose-50',
@@ -69,7 +70,7 @@ const WardHeatmap = ({
       };
     }
 
-    // Moderate tier (default when there are open complaints with 50-79% resolution)
+    // Amber (50–80% Resolved)
     return {
       tier: 'moderate',
       bgClass: 'bg-amber-50/80 hover:bg-amber-50',
@@ -103,19 +104,19 @@ const WardHeatmap = ({
           </p>
         </div>
 
-        {/* Slim Inline Dot Legend */}
+        {/* Slim Inline Dot Legend (consistent Resolution Rate scale) */}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-medium text-slate-600 self-start sm:self-auto pt-0.5 sm:pt-0">
           <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
             <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
-            <span>{lang === 'hi' ? '>80% सामान्य' : '>80% Optimal'}</span>
+            <span>{lang === 'hi' ? '>80% समाधान' : '>80% Resolved'}</span>
           </span>
           <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
             <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0" />
-            <span>{lang === 'hi' ? '20–50% मध्यम' : '20–50% Moderate'}</span>
+            <span>{lang === 'hi' ? '50–80% समाधान' : '50–80% Resolved'}</span>
           </span>
           <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
             <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />
-            <span>{lang === 'hi' ? '>50% संवेदनशील' : '>50% Critical'}</span>
+            <span>{lang === 'hi' ? '<50% समाधान' : '<50% Resolved'}</span>
           </span>
         </div>
       </div>
