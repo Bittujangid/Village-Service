@@ -2,11 +2,12 @@ const express = require('express');
 const router = express.Router();
 const complaintController = require('../controllers/complaintController');
 const upload = require('../middleware/upload');
+const { complaintLimiter } = require('../middleware/rateLimiters');
 
 // @route   POST /api/complaints
 // @desc    Submit a new complaint with optional image
 // @access  Public
-router.post('/', upload.single('image'), complaintController.createComplaint);
+router.post('/', complaintLimiter, upload.single('image'), complaintController.createComplaint);
 
 // @route   GET /api/complaints/public-stats
 // @desc    Get public statistics (resolved count, total wards, total complaints)

@@ -3,11 +3,12 @@ const router = express.Router();
 const adminController = require('../controllers/adminController');
 const auth = require('../middleware/auth');
 const { loginLimiterMiddleware } = require('../middleware/loginLimiter');
+const { authLimiter } = require('../middleware/rateLimiters');
 
 // @route   POST /api/admin/login
 // @desc    Admin login with 2FA Master PIN and rate limiting
 // @access  Public
-router.post('/login', loginLimiterMiddleware, adminController.login);
+router.post('/login', authLimiter, loginLimiterMiddleware, adminController.login);
 
 // @route   POST /api/admin/forgot-password
 // @desc    Request password reset link via registered email

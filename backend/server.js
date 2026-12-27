@@ -10,10 +10,14 @@ const directoryRoutes = require('./routes/directoryRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const aiRoutes = require('./routes/aiRoutes');
 
-// Import error handler middleware
+// Import middleware
 const errorHandler = require('./middleware/errorHandler');
+const { generalLimiter } = require('./middleware/rateLimiters');
 
 const app = express();
+
+// Trust first proxy (Render/Vercel/Railway) so rate limiting uses the real client IP
+app.set('trust proxy', 1);
 
 // Database Connection
 connectDB();
@@ -51,6 +55,9 @@ const corsOptions = {
 };
 
 app.use(cors(corsOptions));
+
+// Global rate limiter for all /api/* routes (applied after CORS so 429 responses include CORS headers)
+app.use('/api', generalLimiter);
 
 // Body Parsing Middlewares
 app.use(express.json({ limit: '10mb' }));
