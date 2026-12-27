@@ -103,22 +103,19 @@ const WardHeatmap = ({
           </p>
         </div>
 
-        {/* Legend */}
-        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-[10px] sm:text-[11px] font-semibold text-slate-600 self-start sm:self-auto pt-1 sm:pt-0">
-          <span className="flex items-center gap-1 sm:gap-1.5 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg bg-emerald-100/80 border border-emerald-300 text-emerald-800 shrink-0">
-            <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-emerald-600 shrink-0"></span>
-            <span className="sm:hidden">{lang === 'hi' ? 'सामान्य (>80%)' : 'Optimal (>80%)'}</span>
-            <span className="hidden sm:inline">{t.normalStatus}</span>
+        {/* Slim Inline Dot Legend */}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-medium text-slate-600 self-start sm:self-auto pt-0.5 sm:pt-0">
+          <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+            <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
+            <span>{lang === 'hi' ? '>80% सामान्य' : '>80% Optimal'}</span>
           </span>
-          <span className="flex items-center gap-1 sm:gap-1.5 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg bg-amber-100/80 border border-amber-300 text-amber-800 shrink-0">
-            <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-amber-600 shrink-0"></span>
-            <span className="sm:hidden">{lang === 'hi' ? 'मध्यम (20-50%)' : 'Moderate (20-50%)'}</span>
-            <span className="hidden sm:inline">{t.moderateStatus}</span>
+          <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+            <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0" />
+            <span>{lang === 'hi' ? '20–50% मध्यम' : '20–50% Moderate'}</span>
           </span>
-          <span className="flex items-center gap-1 sm:gap-1.5 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg bg-rose-100/80 border border-rose-300 text-rose-800 shrink-0">
-            <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-rose-600 shrink-0"></span>
-            <span className="sm:hidden">{lang === 'hi' ? 'गंभीर (>50%)' : 'Critical (>50%)'}</span>
-            <span className="hidden sm:inline">{t.criticalStatus}</span>
+          <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+            <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />
+            <span>{lang === 'hi' ? '>50% संवेदनशील' : '>50% Critical'}</span>
           </span>
         </div>
       </div>

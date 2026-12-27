@@ -71,25 +71,24 @@ const ExportReportButton = ({
 
   return (
     <>
-      {/* Action Button */}
+      {/* Action Button (compact Charcoal Navy pill matching dashboard theme) */}
       <button
         type="button"
         onClick={handleDownloadPdf}
         disabled={exporting}
-        className="min-h-[40px] px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-blue-900 hover:bg-blue-950 active:scale-[0.98] disabled:opacity-60 text-white font-bold text-xs sm:text-sm shadow-sm flex items-center justify-center gap-1.5 sm:gap-2 transition-all focus:outline-none focus:ring-2 focus:ring-blue-900 shrink-0 touch-target-min"
+        className="px-3.5 py-1.5 rounded-full bg-[#0F172A] hover:bg-[#1E293B] active:scale-[0.98] disabled:opacity-60 text-white font-semibold text-xs shadow-xs inline-flex items-center justify-center gap-1.5 transition-colors focus:outline-none focus:ring-2 focus:ring-slate-900/20 shrink-0 whitespace-nowrap cursor-pointer disabled:cursor-not-allowed"
         title={t.downloadPdfReport}
       >
         {exporting ? (
           <>
-            <Loader2 className="w-4 h-4 animate-spin shrink-0" />
-            <span className="sm:hidden">{lang === 'hi' ? 'तैयार हो रहा है...' : 'PDF...'}</span>
-            <span className="hidden sm:inline">{t.generatingPdf}</span>
+            <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+            <span>{lang === 'hi' ? 'तैयार हो रहा है...' : 'Generating...'}</span>
           </>
         ) : (
           <>
-            <Download className="w-4 h-4 shrink-0" />
-            <span className="sm:hidden">{lang === 'hi' ? 'मासिक रिपोर्ट (PDF)' : 'Monthly Report (PDF)'}</span>
-            <span className="hidden sm:inline">{t.downloadPdfReport}</span>
+            <Download className="w-3.5 h-3.5 shrink-0" />
+            <span className="sm:hidden">{lang === 'hi' ? 'PDF रिपोर्ट' : 'Export PDF'}</span>
+            <span className="hidden sm:inline">{lang === 'hi' ? 'मासिक PDF रिपोर्ट' : 'Monthly PDF'}</span>
           </>
         )}
       </button>

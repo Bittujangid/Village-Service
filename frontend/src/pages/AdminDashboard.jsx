@@ -1813,73 +1813,55 @@ const AdminDashboard = () => {
           {/* ================= TAB 2: WARD ANALYTICS ================= */}
           {activeTab === 'analytics' && (
             <div className="space-y-4 sm:space-y-5">
-              {/* Sub-header with PDF Export & Refresh */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/90 shadow-2xs">
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2 mb-1">
-                    <h2 className="text-base sm:text-xl font-bold text-[#0F172A] flex items-center gap-2">
-                      <Activity className="w-5 h-5 text-indigo-600 shrink-0" />
-                      <span>{t.analyticsHeading}</span>
-                    </h2>
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 shrink-0">
-                      {isHi ? 'वार्ड 1–7' : 'Wards 1–7'}
-                    </span>
-                  </div>
-                  <p className="text-xs sm:text-sm text-slate-500">{t.analyticsSubtitle}</p>
+              {/* Compact Borderless Sub-header with PDF Export */}
+              <div className="flex items-center justify-between gap-2 pt-0.5">
+                <div className="min-w-0 flex items-center gap-2">
+                  <Activity className="w-4 h-4 sm:w-5 sm:h-5 text-indigo-600 shrink-0" />
+                  <h2 className="text-base sm:text-lg font-bold text-[#0F172A] tracking-tight truncate">
+                    {isHi ? 'वार्ड प्रगति' : 'Ward Analytics'}
+                  </h2>
+                  <span className="hidden sm:inline text-xs font-medium text-slate-400 shrink-0">
+                    • {isHi ? 'वार्ड 1–7' : 'Wards 1–7'}
+                  </span>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0 justify-between sm:justify-end">
-                  <Suspense
-                    fallback={
-                      <button
-                        type="button"
-                        disabled
-                        className="min-h-[40px] px-4 py-2 rounded-xl bg-[#0F172A]/60 text-white text-xs sm:text-sm font-semibold flex items-center gap-2 opacity-70 cursor-not-allowed"
-                      >
-                        <Download className="w-4 h-4 shrink-0" />
-                        <span>{isHi ? 'लोड हो रहा है...' : 'Loading PDF...'}</span>
-                      </button>
-                    }
-                  >
-                    <ExportReportButton analyticsData={analyticsData} stats={stats} />
-                  </Suspense>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      fetchWardAnalyticsData();
-                      toast.success(isHi ? 'एनालिटिक्स रीफ्रेश किया गया' : 'Analytics refreshed');
-                    }}
-                    disabled={loadingAnalytics}
-                    className="min-h-[40px] px-3 py-2 rounded-xl text-slate-700 hover:text-[#0F172A] hover:bg-slate-100 border border-slate-200 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer"
-                    title={isHi ? 'एनालिटिक्स रीफ्रेश करें' : 'Refresh Analytics'}
-                  >
-                    <RefreshCw className={`w-4 h-4 shrink-0 ${loadingAnalytics ? 'animate-spin' : ''}`} />
-                    <span className="hidden sm:inline">{isHi ? 'रीफ्रेश' : 'Refresh'}</span>
-                  </button>
-                </div>
+                <Suspense
+                  fallback={
+                    <button
+                      type="button"
+                      disabled
+                      className="px-3.5 py-1.5 rounded-full bg-[#0F172A]/60 text-white text-xs font-semibold inline-flex items-center gap-1.5 opacity-70 cursor-not-allowed shrink-0 whitespace-nowrap"
+                    >
+                      <Download className="w-3.5 h-3.5 shrink-0" />
+                      <span>{isHi ? 'PDF...' : 'PDF...'}</span>
+                    </button>
+                  }
+                >
+                  <ExportReportButton analyticsData={analyticsData} stats={stats} />
+                </Suspense>
               </div>
 
               {/* 5 Analytics KPI Tiles */}
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3.5">
-                <div className="min-w-0 bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/90 shadow-2xs">
-                  <div className="flex items-center justify-between mb-1.5">
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3">
+                <div className="min-w-0 bg-white p-3 sm:p-4 rounded-xl border border-slate-200/90 shadow-2xs">
+                  <div className="flex items-center justify-between mb-1">
                     <span className="text-[11px] font-semibold text-slate-500 truncate">{t.kpiTotalWards}</span>
-                    <Building className="w-4 h-4 text-slate-500 shrink-0" />
+                    <Building className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-500 shrink-0" />
                   </div>
-                  <div className="text-2xl font-bold text-[#0F172A] tabular-nums">7</div>
+                  <div className="text-xl sm:text-2xl font-bold text-[#0F172A] tabular-nums">7</div>
                   <span className="text-[11px] text-slate-400 block mt-0.5 truncate">
                     {isHi ? 'वार्ड 1 से 7 सक्रिय' : 'Wards 1 to 7 active'}
                   </span>
                 </div>
 
-                <div className="min-w-0 bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/90 shadow-2xs">
-                  <div className="flex items-center justify-between mb-1.5">
+                <div className="min-w-0 bg-white p-3 sm:p-4 rounded-xl border border-slate-200/90 shadow-2xs">
+                  <div className="flex items-center justify-between mb-1">
                     <span className="text-[11px] font-semibold text-slate-500 truncate">
                       {isHi ? 'कुल शिकायतें' : 'Total Complaints'}
                     </span>
-                    <FileText className="w-4 h-4 text-indigo-600 shrink-0" />
+                    <FileText className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-indigo-600 shrink-0" />
                   </div>
-                  <div className="text-2xl font-bold text-[#0F172A] tabular-nums">
+                  <div className="text-xl sm:text-2xl font-bold text-[#0F172A] tabular-nums">
                     {analyticsData.resolutionMetrics?.totalAllComplaints || stats.total || 0}
                   </div>
                   <span className="text-[11px] text-slate-400 block mt-0.5 truncate">
@@ -1887,12 +1869,12 @@ const AdminDashboard = () => {
                   </span>
                 </div>
 
-                <div className="min-w-0 bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/90 shadow-2xs">
-                  <div className="flex items-center justify-between mb-1.5">
+                <div className="min-w-0 bg-white p-3 sm:p-4 rounded-xl border border-slate-200/90 shadow-2xs">
+                  <div className="flex items-center justify-between mb-1">
                     <span className="text-[11px] font-semibold text-emerald-700 truncate">{t.kpiOverallRate}</span>
-                    <TrendingUp className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <TrendingUp className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-600 shrink-0" />
                   </div>
-                  <div className="text-2xl font-bold text-emerald-700 tabular-nums">
+                  <div className="text-xl sm:text-2xl font-bold text-emerald-700 tabular-nums">
                     {analyticsData.resolutionMetrics?.overallResolutionRate ?? 0}%
                   </div>
                   <span className="text-[11px] text-slate-400 block mt-0.5 truncate">
@@ -1901,12 +1883,12 @@ const AdminDashboard = () => {
                   </span>
                 </div>
 
-                <div className="min-w-0 bg-rose-50/70 p-3.5 sm:p-4 rounded-2xl border border-rose-200 shadow-2xs">
-                  <div className="flex items-center justify-between mb-1.5">
+                <div className="min-w-0 bg-rose-50/70 p-3 sm:p-4 rounded-xl border border-rose-200 shadow-2xs">
+                  <div className="flex items-center justify-between mb-1">
                     <span className="text-[11px] font-semibold text-rose-800 truncate">{t.kpiCriticalWard}</span>
-                    <Flame className="w-4 h-4 text-rose-600 shrink-0" />
+                    <Flame className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-rose-600 shrink-0" />
                   </div>
-                  <div className="text-2xl font-bold text-rose-700">
+                  <div className="text-xl sm:text-2xl font-bold text-rose-700">
                     {isHi ? `वार्ड ${analyticsData.criticalWard || 1}` : `Ward ${analyticsData.criticalWard || 1}`}
                   </div>
                   <span className="text-[11px] text-rose-600 font-medium block mt-0.5 truncate">
@@ -1914,16 +1896,22 @@ const AdminDashboard = () => {
                   </span>
                 </div>
 
-                <div className="min-w-0 bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/90 shadow-2xs col-span-2 md:col-span-1">
-                  <div className="flex items-center justify-between mb-1.5">
-                    <span className="text-[11px] font-semibold text-slate-500 truncate">{t.kpiAvgDays}</span>
-                    <Clock className="w-4 h-4 text-amber-600 shrink-0" />
+                <div className="min-w-0 bg-white p-3 sm:p-4 rounded-xl border border-slate-200/90 shadow-2xs col-span-2 md:col-span-1 flex items-center justify-between md:block">
+                  <div className="min-w-0 md:mb-1 md:flex md:items-center md:justify-between">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <Clock className="w-3.5 h-3.5 text-amber-600 shrink-0 md:hidden" />
+                      <span className="text-[11px] font-semibold text-slate-500 truncate">{t.kpiAvgDays}</span>
+                    </div>
+                    <Clock className="hidden md:block w-4 h-4 text-amber-600 shrink-0" />
+                    <span className="text-[11px] text-slate-400 block mt-0.5 truncate md:hidden">
+                      {isHi ? 'औसत समाधान अवधि' : 'Average time to solve'}
+                    </span>
                   </div>
-                  <div className="text-2xl font-bold text-[#0F172A] tabular-nums">
+                  <div className="text-xl sm:text-2xl font-bold text-[#0F172A] tabular-nums shrink-0">
                     {analyticsData.resolutionMetrics?.averageResolutionDays || 2.4}{' '}
                     <span className="text-xs font-medium text-slate-500">{t.kpiDaysUnit}</span>
                   </div>
-                  <span className="text-[11px] text-slate-400 block mt-0.5 truncate">
+                  <span className="hidden md:block text-[11px] text-slate-400 mt-0.5 truncate">
                     {isHi ? 'औसत समाधान अवधि' : 'Average time to solve'}
                   </span>
                 </div>
