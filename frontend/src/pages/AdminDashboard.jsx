@@ -1684,7 +1684,7 @@ const AdminDashboard = () => {
                     </span>
                   </div>
 
-                  {/* Sort Toggle: Newest First vs Most Supported */}
+                  {/* Sort Toggle: Latest vs Most Supported */}
                   <div
                     className="inline-flex items-center gap-1 p-1 rounded-full bg-slate-100 border border-slate-200/80 self-start sm:self-auto shrink-0"
                     role="group"
@@ -1703,7 +1703,7 @@ const AdminDashboard = () => {
                           : 'text-slate-600 hover:text-[#0F172A]'
                       }`}
                     >
-                      {isHi ? 'नवीनतम पहले' : 'Newest First'}
+                      {isHi ? 'नई शिकायतें' : 'Latest'}
                     </button>
                     <button
                       type="button"
