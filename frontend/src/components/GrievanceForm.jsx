@@ -16,6 +16,7 @@ import {
   MapPin,
   Mic,
   MicOff,
+  Square,
   User,
   Phone,
   Mail,
@@ -34,7 +35,12 @@ import { RecaptchaVerifier, signInWithPhoneNumber } from 'firebase/auth';
 import { QRCodeSVG } from 'qrcode.react';
 import html2canvas from 'html2canvas';
 import { auth } from '../config/firebase';
-import { submitComplaint, getSimilarComplaints, supportComplaint } from '../api/complaints';
+import {
+  submitComplaint,
+  getSimilarComplaints,
+  supportComplaint,
+  parseVoiceComplaint,
+} from '../api/complaints';
 import { generateAiDescription } from '../api/ai';
 import { useLang } from '../context/LanguageContext';
 import StatusBadge from './ui/StatusBadge';
@@ -487,6 +493,25 @@ const GrievanceForm = ({ onSuccessClose }) => {
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGeneratingAi, setIsGeneratingAi] = useState(false);
+  // Pick the active language half from a bilingual "Hindi / English" backend message
+  const pickActiveLangMessage = (rawMessage, fallbackHi, fallbackEn) => {
+    if (typeof rawMessage === 'string' && rawMessage.trim()) {
+      const parts = rawMessage.split(' / ');
+      if (parts.length >= 2) {
+        return isHi ? parts[0].trim() : parts.slice(1).join(' / ').trim();
+      }
+      return rawMessage.trim();
+    }
+    return isHi ? fallbackHi : fallbackEn;
+  };
+
+  // Voice-to-Complaint AI Auto-Fill states (kept separate from the description mic)
+  const [voiceFillStatus, setVoiceFillStatus] = useState('idle'); // 'idle' | 'listening' | 'processing' | 'success' | 'error'
+  const [voiceFillMessage, setVoiceFillMessage] = useState('');
+  const [voiceFilledLabels, setVoiceFilledLabels] = useState([]);
+  const voiceFillRecognitionRef = useRef(null);
+  const voiceFillGotResultRef = useRef(false);
+
   const [isListening, setIsListening] = useState(false);
   const recognitionRef = useRef(null);
   const isSpeechSupported = Boolean(getSpeechRecognitionConstructor());
@@ -625,7 +650,7 @@ const GrievanceForm = ({ onSuccessClose }) => {
     };
   }, []);
 
-  // Abort active voice recognition on unmount so the microphone turns off when the modal closes
+  // Abort any active voice recognition on unmount so the microphone turns off when the modal closes
   useEffect(() => {
     return () => {
       if (recognitionRef.current) {
@@ -636,8 +661,234 @@ const GrievanceForm = ({ onSuccessClose }) => {
         }
         recognitionRef.current = null;
       }
+      if (voiceFillRecognitionRef.current) {
+        try {
+          voiceFillRecognitionRef.current.abort();
+        } catch {
+          // Ignore cleanup errors if already stopped
+        }
+        voiceFillRecognitionRef.current = null;
+      }
     };
   }, []);
+
+  // Safely stop the Voice-to-Complaint recording session (abort skips sending to backend)
+  const stopVoiceFill = (shouldAbort = false) => {
+    if (voiceFillRecognitionRef.current) {
+      try {
+        if (shouldAbort) {
+          voiceFillRecognitionRef.current.abort();
+        } else {
+          voiceFillRecognitionRef.current.stop();
+        }
+      } catch {
+        // Ignore errors if recognition already ended
+      }
+      if (shouldAbort) {
+        voiceFillRecognitionRef.current = null;
+      }
+    }
+    if (shouldAbort) {
+      setVoiceFillStatus('idle');
+      setVoiceFillMessage('');
+    }
+  };
+
+  // Send spoken transcript to backend AI and auto-fill only valid non-empty fields
+  const processVoiceFillTranscript = async (transcript) => {
+    const cleanTranscript = (transcript || '').trim();
+    if (!cleanTranscript) {
+      setVoiceFillStatus('error');
+      setVoiceFillMessage(
+        isHi
+          ? 'आवाज़ स्पष्ट नहीं सुनाई दी। कृपया दोबारा बोलकर प्रयास करें।'
+          : 'Could not hear clearly. Please try speaking again.'
+      );
+      return;
+    }
+
+    setVoiceFillStatus('processing');
+    setVoiceFillMessage('');
+
+    try {
+      const response = await parseVoiceComplaint(cleanTranscript, lang);
+      const parsed = response?.data || {};
+      const validCategoryIds = categories.map((cat) => cat.id);
+
+      const updates = {};
+      const filledLabels = [];
+
+      if (typeof parsed.name === 'string' && parsed.name.trim()) {
+        updates.name = parsed.name.trim();
+        filledLabels.push(isHi ? 'नाम' : 'Name');
+      }
+
+      if (parsed.ward !== undefined && parsed.ward !== null && String(parsed.ward).trim() !== '') {
+        const parsedWard = parseInt(String(parsed.ward), 10);
+        if (!isNaN(parsedWard) && WARDS.includes(parsedWard)) {
+          updates.ward = parsedWard;
+          filledLabels.push(isHi ? `वार्ड ${parsedWard}` : `Ward ${parsedWard}`);
+        }
+      }
+
+      if (typeof parsed.category === 'string' && validCategoryIds.includes(parsed.category.trim())) {
+        updates.category = parsed.category.trim();
+        filledLabels.push(isHi ? 'श्रेणी' : 'Category');
+      }
+
+      if (typeof parsed.description === 'string' && parsed.description.trim()) {
+        updates.description = parsed.description.trim();
+        filledLabels.push(isHi ? 'विवरण' : 'Description');
+      }
+
+      if (filledLabels.length === 0) {
+        setVoiceFillStatus('error');
+        setVoiceFillMessage(
+          isHi
+            ? 'आवाज़ से शिकायत का विवरण स्पष्ट नहीं मिला। कृपया नाम, वार्ड और समस्या बताकर दोबारा प्रयास करें।'
+            : 'No complaint details could be extracted. Please mention your name, ward, and issue.'
+        );
+        return;
+      }
+
+      // Merge ONLY non-empty AI fields so existing phone, email, and photo stay untouched
+      setFormData((prev) => ({ ...prev, ...updates }));
+      setErrors((prev) => {
+        const next = { ...prev };
+        Object.keys(updates).forEach((fieldKey) => {
+          delete next[fieldKey];
+        });
+        return next;
+      });
+
+      setVoiceFilledLabels(filledLabels);
+      setVoiceFillStatus('success');
+      setVoiceFillMessage(
+        isHi
+          ? 'कृपया जानकारी जांच लें, फोटो/OTP पूरा करें और सबमिट दबाएं।'
+          : 'Please review the filled fields, complete photo/OTP, and click Submit.'
+      );
+    } catch (error) {
+      console.warn('Voice auto-fill API error:', error?.message);
+      const serverMessage = error?.response?.data?.message;
+      setVoiceFillStatus('error');
+      setVoiceFillMessage(
+        pickActiveLangMessage(
+          serverMessage,
+          'वॉयस ऑटो-फिल सेवा अभी उपलब्ध नहीं है। आप फॉर्म मैन्युअल रूप से भर सकते हैं।',
+          'Voice auto-fill could not complete. You can continue filling the form manually.'
+        )
+      );
+    }
+  };
+
+  // Start or stop full-form Hindi/Hinglish Voice-to-Complaint capture using Web Speech API
+  const handleToggleVoiceFill = () => {
+    if (voiceFillStatus === 'listening') {
+      // Stop recording cleanly; browser will trigger onresult if speech was captured
+      stopVoiceFill(false);
+      return;
+    }
+
+    if (voiceFillStatus === 'processing') {
+      return;
+    }
+
+    // Stop the inline description mic first so only one recognition session runs at a time
+    if (isListening) {
+      stopVoiceInput();
+    }
+
+    const SpeechRecognition = getSpeechRecognitionConstructor();
+    if (!SpeechRecognition) {
+      setVoiceFillStatus('error');
+      setVoiceFillMessage(
+        isHi
+          ? 'आपका ब्राउज़र वॉयस इनपुट का समर्थन नहीं करता।'
+          : 'Voice input is not supported in this browser.'
+      );
+      return;
+    }
+
+    try {
+      const recognition = new SpeechRecognition();
+      recognition.lang = 'hi-IN';
+      recognition.continuous = false;
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+
+      voiceFillGotResultRef.current = false;
+
+      recognition.onresult = (event) => {
+        voiceFillGotResultRef.current = true;
+        voiceFillRecognitionRef.current = null;
+        const transcript = event.results?.[0]?.[0]?.transcript || '';
+        processVoiceFillTranscript(transcript);
+      };
+
+      recognition.onerror = (event) => {
+        voiceFillGotResultRef.current = true;
+        voiceFillRecognitionRef.current = null;
+
+        const errorCode = event?.error;
+        if (errorCode === 'aborted') {
+          setVoiceFillStatus('idle');
+          setVoiceFillMessage('');
+          return;
+        }
+
+        setVoiceFillStatus('error');
+        if (errorCode === 'not-allowed' || errorCode === 'service-not-allowed') {
+          setVoiceFillMessage(
+            isHi
+              ? 'माइक्रोफ़ोन अनुमति अस्वीकार की गई। कृपया ब्राउज़र सेटिंग्स में अनुमति दें।'
+              : 'Microphone permission denied. Please allow access in your browser settings.'
+          );
+        } else if (errorCode === 'no-speech') {
+          setVoiceFillMessage(
+            isHi
+              ? 'कोई आवाज़ नहीं सुनी गई। कृपया माइक के पास स्पष्ट बोलकर पुनः प्रयास करें।'
+              : 'No speech detected. Please speak clearly and try again.'
+          );
+        } else if (errorCode === 'audio-capture') {
+          setVoiceFillMessage(
+            isHi
+              ? 'माइक्रोफ़ोन उपलब्ध नहीं है। कृपया डिवाइस की जांच करें।'
+              : 'Microphone not available. Please check your device.'
+          );
+        } else {
+          setVoiceFillMessage(
+            isHi
+              ? 'आवाज़ रिकॉर्ड करने में समस्या आई। कृपया पुनः प्रयास करें।'
+              : 'Voice recording failed. Please try again.'
+          );
+        }
+      };
+
+      recognition.onend = () => {
+        voiceFillRecognitionRef.current = null;
+        // If ended quietly without result or error, return cleanly to idle
+        if (!voiceFillGotResultRef.current) {
+          setVoiceFillStatus((prev) => (prev === 'listening' ? 'idle' : prev));
+        }
+      };
+
+      voiceFillRecognitionRef.current = recognition;
+      setVoiceFillMessage('');
+      setVoiceFilledLabels([]);
+      setVoiceFillStatus('listening');
+      recognition.start();
+    } catch (err) {
+      console.warn('Failed to start voice auto-fill:', err?.message);
+      voiceFillRecognitionRef.current = null;
+      setVoiceFillStatus('error');
+      setVoiceFillMessage(
+        isHi
+          ? 'वॉयस इनपुट शुरू नहीं हो सका। कृपया पुनः प्रयास करें।'
+          : 'Could not start voice input. Please try again.'
+      );
+    }
+  };
 
   // Safely stop an active voice-to-text recording session
   const stopVoiceInput = () => {
@@ -657,6 +908,11 @@ const GrievanceForm = ({ onSuccessClose }) => {
     if (isListening) {
       stopVoiceInput();
       return;
+    }
+
+    // Stop full-form voice fill first if it happens to be listening
+    if (voiceFillStatus === 'listening') {
+      stopVoiceFill(true);
     }
 
     const SpeechRecognition = getSpeechRecognitionConstructor();
@@ -1396,6 +1652,8 @@ const GrievanceForm = ({ onSuccessClose }) => {
   // Reset every field, photo preview, error message, and OTP state for a new complaint
   const handleResetForm = () => {
     stopVoiceInput();
+    stopVoiceFill(true);
+    setVoiceFilledLabels([]);
     cleanupRecaptcha();
     document.body.classList.remove('recaptcha-verified');
     setFormData(INITIAL_FORM_DATA);
@@ -1680,6 +1938,123 @@ const GrievanceForm = ({ onSuccessClose }) => {
 
       {/* ── Form Fields Body (scrolls inside Modal's scrollable body) ── */}
       <div className="px-4 sm:px-6 py-5 space-y-4 bg-white">
+
+        {/* Voice-to-Complaint AI Auto-Fill (hidden gracefully if Web Speech API is unsupported) */}
+        {isSpeechSupported && (
+          <div className="space-y-2">
+            {voiceFillStatus === 'listening' ? (
+              <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="w-10 h-10 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0 animate-pulse">
+                    <Mic className="w-5 h-5" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-[13px] font-bold text-rose-900">
+                      {isHi ? 'सुन रहे हैं...' : 'Listening...'}
+                    </p>
+                    <p className="text-[11px] text-rose-700 leading-snug">
+                      {isHi
+                        ? 'अपना नाम, वार्ड नंबर और समस्या बोलकर बताएं।'
+                        : 'Speak your name, ward number, and issue clearly.'}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleToggleVoiceFill}
+                  className="w-full sm:w-auto min-h-[40px] px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 active:scale-95 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shrink-0 cursor-pointer transition-colors"
+                >
+                  <Square className="w-3.5 h-3.5 fill-current shrink-0" />
+                  <span>{isHi ? 'रोकें' : 'Stop'}</span>
+                </button>
+              </div>
+            ) : voiceFillStatus === 'processing' ? (
+              <div className="rounded-2xl border border-slate-200 bg-[#0F172A] px-4 py-3.5 flex items-center gap-3 text-white">
+                <span className="w-10 h-10 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
+                  <RefreshCw className="w-5 h-5 text-indigo-300 animate-spin" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-[13px] font-bold text-white">
+                    {isHi ? 'फॉर्म भरा जा रहा है...' : 'Auto-filling form...'}
+                  </p>
+                  <p className="text-[11px] text-slate-300 leading-snug">
+                    {isHi
+                      ? 'कृपया कुछ क्षण प्रतीक्षा करें।'
+                      : 'Please wait a moment while we extract details.'}
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className="rounded-2xl bg-[#0F172A] border border-slate-800 px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="w-10 h-10 rounded-xl bg-white/10 border border-white/15 text-amber-300 flex items-center justify-center shrink-0">
+                    <Mic className="w-5 h-5" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-[13px] font-bold text-white leading-tight">
+                      {isHi ? 'बोलकर शिकायत दर्ज करें' : 'Speak Complaint'}
+                    </p>
+                    <p className="text-[11px] text-slate-300 leading-snug mt-0.5">
+                      {isHi
+                        ? 'नाम, वार्ड और समस्या बताएं — फॉर्म अपने आप भर जाएगा'
+                        : 'Speak your name, ward & issue to auto-fill the form'}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleToggleVoiceFill}
+                  disabled={isSubmitting || isGeneratingAi}
+                  className="w-full sm:w-auto min-h-[40px] px-4 py-2 rounded-xl bg-white hover:bg-slate-100 disabled:opacity-60 active:scale-95 text-[#0F172A] text-xs font-bold flex items-center justify-center gap-1.5 shrink-0 cursor-pointer disabled:cursor-not-allowed transition-colors whitespace-nowrap"
+                >
+                  <Mic className="w-3.5 h-3.5 text-[#0F172A] shrink-0" />
+                  <span>
+                    {voiceFillStatus === 'success'
+                      ? (isHi ? 'दोबारा बोलें' : 'Speak Again')
+                      : voiceFillStatus === 'error'
+                        ? (isHi ? 'पुनः प्रयास करें' : 'Try Again')
+                        : (isHi ? 'बोलना शुरू करें' : 'Start Speaking')}
+                  </span>
+                </button>
+              </div>
+            )}
+
+            {/* Inline success confirmation (never auto-submits) */}
+            {voiceFillStatus === 'success' && voiceFillMessage && (
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 flex items-start gap-2 text-xs text-emerald-900">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                <div className="min-w-0 space-y-1">
+                  <p className="font-semibold leading-snug">
+                    {isHi ? 'फॉर्म अपने आप भर गया है!' : 'Form auto-filled!'}
+                  </p>
+                  {voiceFilledLabels.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {voiceFilledLabels.map((label) => (
+                        <span
+                          key={label}
+                          className="px-2 py-0.5 rounded-full bg-white border border-emerald-200 text-[11px] font-semibold text-emerald-800"
+                        >
+                          {label}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  <p className="text-[11px] text-emerald-800 leading-snug">
+                    {voiceFillMessage}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* Inline error banner (keeps all existing form fields intact) */}
+            {voiceFillStatus === 'error' && voiceFillMessage && (
+              <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 flex items-start gap-2 text-xs text-rose-800">
+                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                <p className="leading-snug">{voiceFillMessage}</p>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Section 01: Citizen Details */}
         <section className="rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4 sm:p-5 space-y-4">

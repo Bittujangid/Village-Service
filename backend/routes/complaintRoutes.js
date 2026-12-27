@@ -1,8 +1,14 @@
 const express = require('express');
 const router = express.Router();
 const complaintController = require('../controllers/complaintController');
+const { parseVoiceComplaint } = require('../controllers/voiceComplaintController');
 const upload = require('../middleware/upload');
-const { complaintLimiter } = require('../middleware/rateLimiters');
+const { complaintLimiter, aiLimiter } = require('../middleware/rateLimiters');
+
+// @route   POST /api/complaints/parse-voice
+// @desc    Extract structured complaint fields from spoken Hindi/Hinglish text using Gemini AI
+// @access  Public (protected by aiLimiter)
+router.post('/parse-voice', aiLimiter, parseVoiceComplaint);
 
 // @route   POST /api/complaints
 // @desc    Submit a new complaint with optional image

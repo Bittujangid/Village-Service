@@ -65,3 +65,17 @@ export const supportComplaint = async (complaintId, phone) => {
   });
   return response.data;
 };
+
+/**
+ * Parse a spoken Hindi/Hinglish complaint transcript via Gemini AI into form fields
+ * @param {string} transcript
+ * @param {string} language - 'hi' | 'en'
+ * @returns {Promise<{ success: boolean, data: { name: string, ward: string, category: string, description: string } }>}
+ */
+export const parseVoiceComplaint = async (transcript, language = 'hi') => {
+  const response = await api.post('/complaints/parse-voice', {
+    transcript,
+    language,
+  });
+  return response.data;
+};
