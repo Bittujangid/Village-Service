@@ -1,5 +1,15 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Megaphone, ChevronLeft, ChevronRight, Share2, Sparkles, BellRing } from 'lucide-react';
+import {
+  Megaphone,
+  ChevronLeft,
+  ChevronRight,
+  Droplets,
+  Zap,
+  Route,
+  Brush,
+  Clock,
+  Users,
+} from 'lucide-react';
 import { getNotices } from '../api/notices';
 import { useLang } from '../context/LanguageContext';
 
@@ -137,6 +147,62 @@ export const enrichNotice = (notice) => {
     isImportant:   notice.isImportant !== undefined ? notice.isImportant : false,
     priority:      notice.priority || 'normal',
   };
+};
+
+// Format notice timestamp into a compact relative badge (e.g. "2 hrs ago" / "2 घंटे पहले")
+const formatNoticeTime = (dateValue, isHi) => {
+  if (!dateValue) return '';
+  const date = new Date(dateValue);
+  if (Number.isNaN(date.getTime())) return '';
+
+  const diffSeconds = Math.floor((Date.now() - date.getTime()) / 1000);
+  if (diffSeconds < 60) {
+    return isHi ? 'अभी' : 'Just now';
+  }
+
+  const diffMinutes = Math.floor(diffSeconds / 60);
+  if (diffMinutes < 60) {
+    return isHi ? `${diffMinutes} मि. पहले` : `${diffMinutes}m ago`;
+  }
+
+  const diffHours = Math.floor(diffMinutes / 60);
+  if (diffHours < 24) {
+    if (isHi) return `${diffHours} घंटे पहले`;
+    return diffHours === 1 ? '1 hr ago' : `${diffHours} hrs ago`;
+  }
+
+  const diffDays = Math.floor(diffHours / 24);
+  if (diffDays <= 7) {
+    if (isHi) return `${diffDays} दिन पहले`;
+    return diffDays === 1 ? '1 day ago' : `${diffDays} days ago`;
+  }
+
+  return date.toLocaleDateString(isHi ? 'hi-IN' : 'en-IN', {
+    day: 'numeric',
+    month: 'short',
+  });
+};
+
+// Pick a clean Lucide icon matching the notice category
+const getCategoryIcon = (cat) => {
+  if (!cat) return Megaphone;
+  const c = String(cat).toLowerCase();
+  if (c.includes('पेयजल') || c.includes('water') || c.includes('पानी') || c.includes('पाइपलाइन')) {
+    return Droplets;
+  }
+  if (c.includes('विद्युत') || c.includes('electric') || c.includes('बिजली')) {
+    return Zap;
+  }
+  if (c.includes('सड़क') || c.includes('road') || c.includes('निर्माण')) {
+    return Route;
+  }
+  if (c.includes('स्वच्छता') || c.includes('sanit') || c.includes('सफाई') || c.includes('फॉगिंग')) {
+    return Brush;
+  }
+  if (c.includes('ग्राम सभा') || c.includes('sabha')) {
+    return Users;
+  }
+  return Megaphone;
 };
 
 const getInitialNotices = () => {
@@ -440,15 +506,21 @@ ${description}
 
   const whatsappUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(formattedWhatsAppText)}`;
 
+  const CategoryIcon = getCategoryIcon(category);
+  const noticeTimeLabel = formatNoticeTime(
+    activeNotice?.createdAt || activeNotice?.updatedAt || activeNotice?.date,
+    isHi
+  );
+
   return (
     <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-2.5 sm:pt-3 pb-1">
       <div className={`overflow-x-hidden bg-white border border-slate-200/80 border-l-4 ${
         isHighPriority ? 'border-l-rose-500' : 'border-l-blue-600'
       } shadow-sm hover:shadow-md transition-shadow duration-200 rounded-2xl p-3 sm:px-4 sm:py-3 flex flex-col gap-1.5`}>
 
-        {/* Top Row: Compact Status Dot + Label + Category on Left, Pagination Pill on Right */}
+        {/* Top Row: Compact Status Dot + Label + Category Icon + Timestamp on Left, Pagination Pill on Right */}
         <div className="flex items-center justify-between gap-2 w-full">
-          <div className="flex items-center gap-2 min-w-0 text-[11px] sm:text-xs">
+          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 text-[11px] sm:text-xs">
             <span className="inline-flex items-center gap-1.5 shrink-0 font-semibold uppercase tracking-wider">
               <span className={`w-2 h-2 rounded-full shrink-0 ${
                 isHighPriority
@@ -465,10 +537,18 @@ ${description}
             {category && (
               <>
                 <span className="text-slate-300 shrink-0" aria-hidden="true">•</span>
-                <span className="text-slate-500 font-medium truncate">
-                  {getCategoryDisplay(category)}
+                <span className="inline-flex items-center gap-1 text-slate-500 font-medium min-w-0">
+                  <CategoryIcon className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
+                  <span className="truncate">{getCategoryDisplay(category)}</span>
                 </span>
               </>
+            )}
+
+            {noticeTimeLabel && (
+              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-slate-100 text-[10px] font-medium text-slate-500 whitespace-nowrap shrink-0">
+                <Clock className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
+                <span>{noticeTimeLabel}</span>
+              </span>
             )}
           </div>
 

@@ -115,10 +115,15 @@ const HeroSection = ({ onOpenGrievance, onOpenTrack }) => {
 
   return (
     <section className="relative overflow-hidden bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-blue-50/80 via-slate-50/30 to-white py-6 sm:py-10 lg:py-14 border-b border-slate-200/80">
+      {/* Lightweight pure-CSS dot-grid texture (no blur filters or images) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:20px_20px] opacity-45 [mask-image:radial-gradient(ellipse_78%_68%_at_50%_30%,#000_50%,transparent_100%)]"
+      />
       <div className="relative max-w-5xl mx-auto px-3 sm:px-6 lg:px-8 text-center">
         {/* Crisp Gov-Tech Pill Badge */}
         <div className="inline-flex items-center gap-2 px-3 sm:px-3.5 py-1 rounded-full bg-blue-50 border border-blue-200/90 text-blue-900 text-[10px] sm:text-xs font-bold mb-3 sm:mb-5 shadow-2xs">
-          <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-blue-900" />
+          <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-blue-700 animate-pulse" />
           <span>{t.heroBadge}</span>
         </div>
 
