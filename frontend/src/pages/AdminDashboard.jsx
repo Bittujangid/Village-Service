@@ -1,9 +1,8 @@
 import React, { useState, useEffect, Suspense, lazy } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
   Bell,
   Home,
-  LogOut,
   SlidersHorizontal,
   RefreshCw,
   Phone,
@@ -38,7 +37,6 @@ import {
   ArrowUpDown,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { useAuth } from '../context/AuthContext';
 import { useLang } from '../context/LanguageContext';
 import { getStats, getComplaints, updateStatus, getWardInsights } from '../api/admin';
 import { getNotices, createNotice, deleteNotice } from '../api/notices';
@@ -818,10 +816,8 @@ const ImageLightbox = ({ imageUrl, isHi, onClose }) => (
 );
 
 const AdminDashboard = () => {
-  const { logout } = useAuth();
   const { lang, toggleLang, t } = useLang();
   const isHi = lang === 'hi';
-  const navigate = useNavigate();
 
   // Active tab: 'complaints' | 'analytics' | 'notices'
   const [activeTab, setActiveTab] = useState('complaints');
@@ -954,21 +950,6 @@ const AdminDashboard = () => {
       if (timer) clearTimeout(timer);
     };
   }, [loadingStats, loadingComplaints, loadingAnalytics]);
-
-  // Clear cached admin data and sign out
-  const handleLogout = () => {
-    try {
-      sessionStorage.removeItem('cached_admin_stats');
-      sessionStorage.removeItem('cached_admin_complaints');
-      sessionStorage.removeItem('cached_admin_notices');
-      sessionStorage.removeItem('cached_admin_analytics');
-    } catch {
-      // Ignore storage errors
-    }
-    logout();
-    toast.success(isHi ? 'आप सफलतापूर्वक लॉगआउट हो गए हैं' : 'Logged out successfully');
-    navigate('/admin/login');
-  };
 
   // Fetch dashboard KPI counters (falls back to computing from complaints list if unavailable)
   const fetchDashboardStats = async (fallbackList = null) => {
@@ -1411,7 +1392,7 @@ const AdminDashboard = () => {
             </div>
           </Link>
 
-          {/* Right: Utility Capsule + Home + Logout */}
+          {/* Right: Utility Capsule + Home */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <div className="inline-flex items-center gap-0.5 sm:gap-1 rounded-full border border-white/15 bg-white/10 p-1">
               <button
@@ -1468,17 +1449,6 @@ const AdminDashboard = () => {
               <Home className="w-3.5 h-3.5 shrink-0" />
               <span className="hidden sm:inline">{isHi ? 'मुख्य पृष्ठ' : 'Home'}</span>
             </Link>
-
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-semibold bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/35 text-rose-200 hover:text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
-              aria-label={isHi ? 'लॉगआउट' : 'Logout'}
-              title={isHi ? 'लॉगआउट' : 'Logout'}
-            >
-              <LogOut className="w-3.5 h-3.5 shrink-0" />
-              <span className="hidden sm:inline">{isHi ? 'लॉगआउट' : 'Logout'}</span>
-            </button>
           </div>
         </div>
 
