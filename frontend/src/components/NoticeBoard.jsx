@@ -163,6 +163,8 @@ const NoticeBoard = () => {
   const [slideDirection, setSlideDirection] = useState('next');
   const [slidePhase, setSlidePhase] = useState('idle'); // 'idle' | 'exit' | 'enter'
   const [isExpanded, setIsExpanded] = useState(false);
+  const [isOverflowing, setIsOverflowing] = useState(false);
+  const descriptionRef = useRef(null);
   const transitionTimerRef = useRef(null);
   const rafRef = useRef(null);
 
@@ -245,7 +247,43 @@ const NoticeBoard = () => {
   // Reset expanded state whenever active notice changes
   useEffect(() => {
     setIsExpanded(false);
+    setIsOverflowing(false);
   }, [currentIndex]);
+
+  // Safely derive active notice description before early returns so hooks stay unconditional
+  const currentNoticeData = notices.length > 0 ? enrichNotice(notices[currentIndex] || notices[0]) : null;
+  const activeDescriptionText = currentNoticeData
+    ? (isHi
+        ? (currentNoticeData.descriptionHi || currentNoticeData.description || currentNoticeData.content || '')
+        : (currentNoticeData.descriptionEn || currentNoticeData.description || currentNoticeData.content || ''))
+    : '';
+
+  // Measure whether the clamped description actually overflows beyond 1 line
+  useEffect(() => {
+    const el = descriptionRef.current;
+    if (!el || isExpanded || loading || notices.length === 0) return undefined;
+
+    const checkOverflow = () => {
+      if (!descriptionRef.current) return;
+      const overflows =
+        descriptionRef.current.scrollHeight > descriptionRef.current.clientHeight + 1;
+      setIsOverflowing(overflows);
+    };
+
+    checkOverflow();
+
+    let resizeObserver = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(checkOverflow);
+      resizeObserver.observe(el);
+    }
+    window.addEventListener('resize', checkOverflow);
+
+    return () => {
+      if (resizeObserver) resizeObserver.disconnect();
+      window.removeEventListener('resize', checkOverflow);
+    };
+  }, [currentIndex, activeDescriptionText, lang, isExpanded, loading, notices.length]);
 
   // Auto-advance carousel every 8 seconds if multiple notices exist and notice is collapsed
   useEffect(() => {
@@ -315,7 +353,7 @@ const NoticeBoard = () => {
   const handleNext = () => switchNotice('next');
   const handlePrev = () => switchNotice('prev');
 
-  const canExpand = description.length > 55 || title.length > 35;
+  const canExpand = isOverflowing || isExpanded;
 
   // Directional transform + opacity classes (GPU-only properties for smooth 60fps transitions)
   let slideClasses = 'translate-x-0 opacity-100 transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]';
@@ -469,9 +507,12 @@ ${description}
           }`}>
             {title}
           </h2>
-          <p className={`mt-0.5 text-xs sm:text-sm text-slate-600 leading-relaxed break-words ${
-            isExpanded ? '' : 'line-clamp-1'
-          }`}>
+          <p
+            ref={descriptionRef}
+            className={`mt-0.5 text-xs sm:text-sm text-slate-600 leading-relaxed break-words ${
+              isExpanded ? '' : 'line-clamp-1'
+            }`}
+          >
             {description}
           </p>
         </div>
@@ -498,7 +539,7 @@ ${description}
             href={whatsappUrl}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium shadow-sm transition-colors duration-150 active:scale-95 select-none touch-manipulation whitespace-nowrap cursor-pointer shrink-0"
+            className="ml-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium shadow-sm transition-colors duration-150 active:scale-95 select-none touch-manipulation whitespace-nowrap cursor-pointer shrink-0"
             aria-label={t.whatsappShare}
           >
             <svg
