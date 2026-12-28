@@ -95,18 +95,18 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
             : 'shadow-sm shadow-slate-950/15'
         }`}
       >
-        <div className="w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between gap-2 lg:gap-4 py-2 sm:py-2.5">
+        <div className="w-full max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between gap-1.5 sm:gap-2 lg:gap-4 py-2 sm:py-2.5">
 
             {/* Left Brand: Sarpanch Circular Photo (with Emblem fallback) + Title */}
             <Link
               to="/"
-              className="flex items-center gap-2.5 sm:gap-3 group focus:outline-none focus:ring-2 focus:ring-indigo-400/50 rounded-xl p-1 min-w-0"
+              className="flex items-center gap-2 sm:gap-3 group focus:outline-none focus:ring-2 focus:ring-indigo-400/50 rounded-xl p-0 sm:p-1 min-w-0"
               aria-label={t.navTitle}
             >
-              <div className="shrink-0 rounded-full p-[2px] border border-amber-300/45 bg-gradient-to-tr from-amber-300/35 via-white/20 to-amber-400/25 animate-avatar-breath motion-reduce:animate-none transition-shadow duration-200">
+              <div className="shrink-0 rounded-full p-[2px] border border-amber-300/60 bg-gradient-to-tr from-amber-300/45 via-white/25 to-amber-400/35 animate-avatar-breath motion-reduce:animate-none transition-shadow duration-200">
                 {imgError ? (
-                  <div className="relative flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 shrink-0 rounded-full ring-2 ring-white/95 bg-slate-800 group-hover:scale-105 transition-transform duration-200">
+                  <div className="relative flex items-center justify-center w-10 h-10 sm:w-12 sm:h-12 shrink-0 rounded-full ring-2 ring-white/95 bg-slate-800 group-hover:scale-105 transition-transform duration-200">
                     <svg viewBox="0 0 100 100" className="w-6 h-6 text-indigo-200" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                       <circle cx="50" cy="50" r="45" stroke="currentColor" strokeWidth="4" />
                       <circle cx="50" cy="50" r="41" stroke="currentColor" strokeWidth="1.5" />
@@ -125,22 +125,22 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
                     src="/sarpanch.png"
                     alt={lang === 'hi' ? 'श्री लखन गुर्जर (सरपंच)' : 'Shree Lakhan Gurjar (Sarpanch)'}
                     onError={() => setImgError(true)}
-                    className="w-10 h-10 sm:w-11 sm:h-11 shrink-0 rounded-full object-cover object-[center_20%] ring-2 ring-white/95 bg-slate-800 group-hover:scale-105 transition-transform duration-200"
+                    className="w-10 h-10 sm:w-12 sm:h-12 shrink-0 rounded-full object-cover object-[center_20%] ring-2 ring-white/95 bg-slate-800 group-hover:scale-105 transition-transform duration-200"
                   />
                 )}
               </div>
 
               <div className="min-w-0">
                 <div className="flex items-center gap-2 min-w-0">
-                  <span className="min-w-0 text-sm sm:text-lg font-bold leading-tight text-white tracking-tight group-hover:text-indigo-100 transition-colors truncate">
+                  <span className="min-w-0 text-[13px] sm:text-base lg:text-lg font-bold leading-tight text-white tracking-[-0.015em] sm:tracking-tight group-hover:text-indigo-100 transition-colors whitespace-nowrap sm:truncate">
                     {t.navTitle}
                   </span>
                   <span className="hidden md:inline-flex items-center px-2 py-0.5 rounded-md bg-indigo-400/15 border border-indigo-300/30 text-indigo-200 text-[10px] font-bold tracking-wider uppercase shrink-0">
                     {lang === 'hi' ? 'आधिकारिक' : 'OFFICIAL'}
                   </span>
                 </div>
-                {/* Mobile subtitle */}
-                <p className="sm:hidden min-w-0 text-[11px] leading-tight text-slate-300 font-medium truncate">
+                {/* Mobile subtitle (fits cleanly without ellipsis at 360px+) */}
+                <p className="sm:hidden text-[10.5px] leading-tight text-slate-300 font-medium tracking-[-0.01em] whitespace-nowrap">
                   {lang === 'hi' ? 'श्री लखन गुर्जर (सरपंच)' : 'Shree Lakhan Gurjar (Sarpanch)'}
                 </p>
                 {/* Desktop 2-line hierarchy */}
@@ -257,7 +257,7 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
             </div>
 
             {/* Mobile & Tablet Controls (< md): Compact Language Capsule + Hamburger Button */}
-            <div className="flex md:hidden items-center gap-1.5 shrink-0">
+            <div className="flex md:hidden items-center gap-1 shrink-0">
               {/* Matching Dark-Glass Language Capsule */}
               <div
                 className="inline-flex items-center rounded-full bg-white/10 border border-white/15 p-0.5"
@@ -267,7 +267,7 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
                 <button
                   type="button"
                   onClick={() => { if (lang !== 'hi') toggleLang(); }}
-                  className={`rounded-full px-2 py-1 text-[11px] leading-none transition-all duration-200 cursor-pointer whitespace-nowrap ${
+                  className={`rounded-full px-1.5 py-1 text-[10.5px] leading-none transition-all duration-200 cursor-pointer whitespace-nowrap ${
                     lang === 'hi'
                       ? 'bg-white text-[#0F172A] font-semibold'
                       : 'text-slate-200 hover:text-white font-medium'
@@ -279,7 +279,7 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
                 <button
                   type="button"
                   onClick={() => { if (lang !== 'en') toggleLang(); }}
-                  className={`rounded-full px-2 py-1 text-[11px] leading-none transition-all duration-200 cursor-pointer whitespace-nowrap ${
+                  className={`rounded-full px-1.5 py-1 text-[10.5px] leading-none transition-all duration-200 cursor-pointer whitespace-nowrap ${
                     lang === 'en'
                       ? 'bg-white text-[#0F172A] font-semibold'
                       : 'text-slate-200 hover:text-white font-medium'
@@ -294,14 +294,14 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="p-2 shrink-0 rounded-lg text-slate-100 hover:bg-white/10 border border-white/15 focus:outline-none focus:ring-2 focus:ring-indigo-400/50 transition-all duration-200 active:scale-95 select-none touch-manipulation cursor-pointer"
+                className="p-1.5 shrink-0 rounded-lg text-slate-100 hover:bg-white/10 border border-white/15 focus:outline-none focus:ring-2 focus:ring-indigo-400/50 transition-all duration-200 active:scale-95 select-none touch-manipulation cursor-pointer"
                 aria-label={mobileMenuOpen ? 'Close Menu' : 'Open Menu'}
                 aria-expanded={mobileMenuOpen}
               >
                 {mobileMenuOpen ? (
-                  <X className="w-5 h-5 text-white" />
+                  <X className="w-[18px] h-[18px] text-white" />
                 ) : (
-                  <Menu className="w-5 h-5 text-white" />
+                  <Menu className="w-[18px] h-[18px] text-white" />
                 )}
               </button>
             </div>
@@ -311,7 +311,7 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
 
         {/* Subtle Animated Bottom Accent Line (gold / saffron / sky-blue shimmer) */}
         <div
-          className="h-[2px] w-full animate-navbar-shimmer motion-reduce:animate-none"
+          className="h-[3px] w-full animate-navbar-shimmer motion-reduce:animate-none"
           aria-hidden="true"
         />
       </header>
