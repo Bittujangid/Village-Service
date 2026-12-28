@@ -104,7 +104,7 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
               className="flex items-center gap-2.5 sm:gap-3 group focus:outline-none focus:ring-2 focus:ring-indigo-400/50 rounded-xl p-1 min-w-0"
               aria-label={t.navTitle}
             >
-              <div className="shrink-0 rounded-full p-[2px] border border-indigo-300/45 bg-gradient-to-tr from-indigo-400/30 via-white/20 to-amber-300/30 shadow-[0_0_12px_rgba(129,140,248,0.28)] group-hover:shadow-[0_0_16px_rgba(129,140,248,0.45)] transition-shadow duration-200">
+              <div className="shrink-0 rounded-full p-[2px] border border-amber-300/45 bg-gradient-to-tr from-amber-300/35 via-white/20 to-amber-400/25 animate-avatar-breath motion-reduce:animate-none transition-shadow duration-200">
                 {imgError ? (
                   <div className="relative flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 shrink-0 rounded-full ring-2 ring-white/95 bg-slate-800 group-hover:scale-105 transition-transform duration-200">
                     <svg viewBox="0 0 100 100" className="w-6 h-6 text-indigo-200" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -200,7 +200,7 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
                   <button
                     type="button"
                     onClick={() => { if (lang !== 'hi') toggleLang(); }}
-                    className={`rounded-full px-2.5 py-1 text-xs transition-colors duration-150 cursor-pointer whitespace-nowrap ${
+                    className={`rounded-full px-2.5 py-1 text-xs transition-all duration-200 cursor-pointer whitespace-nowrap ${
                       lang === 'hi'
                         ? 'bg-white text-[#0F172A] font-semibold shadow-sm'
                         : 'text-slate-300 hover:text-white font-medium'
@@ -212,7 +212,7 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
                   <button
                     type="button"
                     onClick={() => { if (lang !== 'en') toggleLang(); }}
-                    className={`rounded-full px-2.5 py-1 text-xs transition-colors duration-150 cursor-pointer whitespace-nowrap ${
+                    className={`rounded-full px-2.5 py-1 text-xs transition-all duration-200 cursor-pointer whitespace-nowrap ${
                       lang === 'en'
                         ? 'bg-white text-[#0F172A] font-semibold shadow-sm'
                         : 'text-slate-300 hover:text-white font-medium'
@@ -267,7 +267,7 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
                 <button
                   type="button"
                   onClick={() => { if (lang !== 'hi') toggleLang(); }}
-                  className={`rounded-full px-2 py-1 text-[11px] leading-none transition-colors duration-150 cursor-pointer whitespace-nowrap ${
+                  className={`rounded-full px-2 py-1 text-[11px] leading-none transition-all duration-200 cursor-pointer whitespace-nowrap ${
                     lang === 'hi'
                       ? 'bg-white text-[#0F172A] font-semibold'
                       : 'text-slate-200 hover:text-white font-medium'
@@ -279,7 +279,7 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
                 <button
                   type="button"
                   onClick={() => { if (lang !== 'en') toggleLang(); }}
-                  className={`rounded-full px-2 py-1 text-[11px] leading-none transition-colors duration-150 cursor-pointer whitespace-nowrap ${
+                  className={`rounded-full px-2 py-1 text-[11px] leading-none transition-all duration-200 cursor-pointer whitespace-nowrap ${
                     lang === 'en'
                       ? 'bg-white text-[#0F172A] font-semibold'
                       : 'text-slate-200 hover:text-white font-medium'
@@ -294,7 +294,7 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="p-2 shrink-0 rounded-lg text-slate-100 hover:bg-white/10 border border-white/15 focus:outline-none focus:ring-2 focus:ring-indigo-400/50 transition-colors duration-150 active:scale-95 select-none touch-manipulation cursor-pointer"
+                className="p-2 shrink-0 rounded-lg text-slate-100 hover:bg-white/10 border border-white/15 focus:outline-none focus:ring-2 focus:ring-indigo-400/50 transition-all duration-200 active:scale-95 select-none touch-manipulation cursor-pointer"
                 aria-label={mobileMenuOpen ? 'Close Menu' : 'Open Menu'}
                 aria-expanded={mobileMenuOpen}
               >
@@ -309,9 +309,9 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
           </div>
         </div>
 
-        {/* Crisp Bottom Accent Line separating header from light page surface */}
+        {/* Subtle Animated Bottom Accent Line (gold / saffron / sky-blue shimmer) */}
         <div
-          className="h-[2px] w-full bg-gradient-to-r from-slate-800 via-indigo-400/70 to-slate-800"
+          className="h-[2px] w-full animate-navbar-shimmer motion-reduce:animate-none"
           aria-hidden="true"
         />
       </header>

@@ -66,6 +66,54 @@
   animation: fadeUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+/* Subtle slow shimmer along the public navbar's 2px bottom accent line */
+@keyframes navbarShimmer {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.animate-navbar-shimmer {
+  background: linear-gradient(
+    90deg,
+    #1e293b 0%,
+    rgba(245, 158, 11, 0.65) 25%,
+    rgba(249, 115, 22, 0.55) 48%,
+    rgba(56, 189, 248, 0.6) 72%,
+    #1e293b 100%
+  );
+  background-size: 260% 100%;
+  animation: navbarShimmer 10s ease-in-out infinite;
+}
+
+/* Gentle breathing gold/amber ring glow around the Sarpanch avatar */
+@keyframes avatarBreath {
+  0%,
+  100% {
+    box-shadow: 0 0 8px rgba(251, 191, 36, 0.22);
+  }
+  50% {
+    box-shadow: 0 0 15px rgba(245, 158, 11, 0.45);
+  }
+}
+
+.animate-avatar-breath {
+  animation: avatarBreath 4.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-navbar-shimmer,
+  .animate-avatar-breath {
+    animation: none;
+  }
+}
+
 /* Prevent invisible reCAPTCHA badge from floating and intercepting touch/click events */
 body.recaptcha-verified .grecaptcha-badge,
 .grecaptcha-badge.recaptcha-hidden,
