@@ -34,6 +34,7 @@ import toast from 'react-hot-toast';
 import { RecaptchaVerifier, signInWithPhoneNumber } from 'firebase/auth';
 import { QRCodeSVG } from 'qrcode.react';
 import html2canvas from 'html2canvas';
+import confetti from 'canvas-confetti';
 import { auth } from '../config/firebase';
 import {
   submitComplaint,
@@ -476,6 +477,154 @@ const getSpeechRecognitionConstructor = () => {
   return window.SpeechRecognition || window.webkitSpeechRecognition || null;
 };
 
+// Celebratory palette: gold, saffron, emerald, and royal blue
+const CELEBRATION_COLORS = ['#F59E0B', '#FBBF24', '#F97316', '#10B981', '#2563EB'];
+
+// Cancel any queued firework timers and clear active confetti particles
+const clearFireworks = (timersRef) => {
+  if (timersRef.current.length > 0) {
+    timersRef.current.forEach((timerId) => clearTimeout(timerId));
+    timersRef.current = [];
+  }
+  try {
+    confetti.reset();
+  } catch {
+    // Ignore cleanup errors if canvas is already detached
+  }
+};
+
+// Smooth 3-wave confetti celebration (center burst + side cannons, ~3 seconds total)
+// Respects prefers-reduced-motion so sensitive users are never distracted
+const triggerFireworks = (timersRef) => {
+  if (typeof window === 'undefined') {
+    return;
+  }
+  try {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
+
+    clearFireworks(timersRef);
+
+    // Wave 1: Center burst immediately
+    confetti({
+      particleCount: 65,
+      spread: 75,
+      origin: { x: 0.5, y: 0.58 },
+      colors: CELEBRATION_COLORS,
+      ticks: 180,
+      zIndex: 9999,
+    });
+
+    // Wave 2: Left and right side cannons
+    const wave2 = setTimeout(() => {
+      confetti({
+        particleCount: 40,
+        angle: 60,
+        spread: 55,
+        origin: { x: 0, y: 0.72 },
+        colors: CELEBRATION_COLORS,
+        ticks: 180,
+        zIndex: 9999,
+      });
+      confetti({
+        particleCount: 40,
+        angle: 120,
+        spread: 55,
+        origin: { x: 1, y: 0.72 },
+        colors: CELEBRATION_COLORS,
+        ticks: 180,
+        zIndex: 9999,
+      });
+    }, 450);
+
+    // Wave 3: Closing dual side cannons + gentle center pop
+    const wave3 = setTimeout(() => {
+      confetti({
+        particleCount: 35,
+        angle: 65,
+        spread: 50,
+        origin: { x: 0.05, y: 0.65 },
+        colors: CELEBRATION_COLORS,
+        ticks: 170,
+        zIndex: 9999,
+      });
+      confetti({
+        particleCount: 35,
+        angle: 115,
+        spread: 50,
+        origin: { x: 0.95, y: 0.65 },
+        colors: CELEBRATION_COLORS,
+        ticks: 170,
+        zIndex: 9999,
+      });
+      confetti({
+        particleCount: 45,
+        spread: 90,
+        origin: { x: 0.5, y: 0.45 },
+        colors: CELEBRATION_COLORS,
+        ticks: 180,
+        zIndex: 9999,
+      });
+    }, 1250);
+
+    timersRef.current.push(wave2, wave3);
+  } catch {
+    // Never break the success screen if confetti fails
+  }
+};
+
+// Short, soft victory chime synthesized via native Web Audio API (zero downloaded audio files)
+const playSuccessChime = () => {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) {
+      return;
+    }
+
+    const ctx = new AudioCtx();
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+
+    const notes = [523.25, 659.25, 783.99]; // C5 -> E5 -> G5 major triad
+    const startTime = ctx.currentTime;
+
+    notes.forEach((frequency, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const noteStart = startTime + idx * 0.1;
+
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(frequency, noteStart);
+
+      gain.gain.setValueAtTime(0.001, noteStart);
+      gain.gain.exponentialRampToValueAtTime(0.075, noteStart + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, noteStart + 0.34);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(noteStart);
+      osc.stop(noteStart + 0.36);
+    });
+
+    setTimeout(() => {
+      ctx.close().catch(() => {});
+    }, 900);
+  } catch {
+    // Ignore errors when audio is muted or blocked by browser autoplay policy
+  }
+};
+
+// Gentle mobile haptic pulse on supported devices
+const triggerHapticBuzz = () => {
+  try {
+    navigator.vibrate?.([80, 40, 120]);
+  } catch {
+    // Ignore unsupported vibration API errors
+  }
+};
+
 /**
  * Citizen complaint registration form with Firebase Phone OTP verification,
  * photo upload, optional Gemini AI description writing, and digital receipt view.
@@ -520,6 +669,7 @@ const GrievanceForm = ({ onSuccessClose }) => {
   const [copiedId, setCopiedId] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
   const receiptRef = useRef(null);
+  const celebrationTimersRef = useRef([]);
 
   // Mandatory GPS location states — submission is blocked without coordinates.
   // Users >= 4 km away can still submit; the server flags them as "outside".
@@ -1629,6 +1779,9 @@ const GrievanceForm = ({ onSuccessClose }) => {
       }
 
       // Step 4: Store submitted details to display the digital civic receipt
+      const isFirstComplaint =
+        response?.isFirstComplaint === true || response?.data?.isFirstComplaint === true;
+
       setSuccessResult({
         trackingId,
         citizenName: formData.name.trim(),
@@ -1637,6 +1790,7 @@ const GrievanceForm = ({ onSuccessClose }) => {
         category: formData.category,
         description: formData.description.trim(),
         submittedAt: new Date().toISOString(),
+        isFirstComplaint,
       });
 
       toast.success(
@@ -1674,8 +1828,24 @@ const GrievanceForm = ({ onSuccessClose }) => {
     }
   };
 
+  // Trigger confetti, haptic pulse, and soft chime ONLY on a citizen's first-ever complaint
+  useEffect(() => {
+    if (!successResult?.isFirstComplaint) {
+      return undefined;
+    }
+
+    triggerFireworks(celebrationTimersRef);
+    triggerHapticBuzz();
+    playSuccessChime();
+
+    return () => {
+      clearFireworks(celebrationTimersRef);
+    };
+  }, [successResult]);
+
   // Reset every field, photo preview, error message, and OTP state for a new complaint
   const handleResetForm = () => {
+    clearFireworks(celebrationTimersRef);
     stopVoiceInput();
     stopVoiceFill(true);
     setVoiceFilledLabels([]);
@@ -1800,6 +1970,20 @@ const GrievanceForm = ({ onSuccessClose }) => {
             </div>
           </div>
 
+          {/* First-Time Digital Citizen Celebration Badge (shown ONLY when isFirstComplaint === true) */}
+          {successResult.isFirstComplaint && (
+            <div className="mt-4 p-4 rounded-xl bg-gradient-to-br from-[#0F172A] via-[#16213E] to-[#1E293B] border border-amber-400/60 shadow-[0_6px_22px_-4px_rgba(245,158,11,0.32)] text-center">
+              <p className="text-sm sm:text-base font-extrabold text-amber-300 tracking-tight">
+                {isHi ? '🏆 प्रथम डिजिटल नागरिक!' : '🏆 First-Time Digital Citizen!'}
+              </p>
+              <p className="mt-1 text-xs sm:text-[13px] text-slate-100 leading-relaxed">
+                {isHi
+                  ? '🎉 डिजिटल ग्राम पंचायत सहारी में आपका स्वागत है — आपकी पहली शिकायत सफलतापूर्वक दर्ज हो गई है।'
+                  : '🎉 Welcome to Digital Gram Panchayat Sahari — your first complaint has been filed successfully.'}
+              </p>
+            </div>
+          )}
+
           {/* Reference ID Highlight Banner */}
           <div className="mt-4 p-3.5 sm:p-4 rounded-xl bg-gradient-to-r from-blue-50/70 via-slate-50 to-blue-50/70 border border-blue-200/80 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-2xs">
             <div>
@@ -1904,19 +2088,21 @@ const GrievanceForm = ({ onSuccessClose }) => {
 
         {/* Actions Bottom Bar */}
         <div className="space-y-2.5 pt-1">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            {/* 1. WhatsApp Share Button */}
-            <a
-              href={whatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="min-h-[46px] px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-semibold text-xs sm:text-sm shadow-sm flex items-center justify-center gap-2 transition-all cursor-pointer"
-            >
-              <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current shrink-0" xmlns="http://www.w3.org/2000/svg">
-                <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
-              </svg>
-              <span>{t.receiptShareWhatsApp || (lang === 'hi' ? 'WhatsApp पर शेयर करें' : 'Share on WhatsApp')}</span>
-            </a>
+          <div className={`grid grid-cols-1 ${successResult.isFirstComplaint ? '' : 'sm:grid-cols-2'} gap-2.5`}>
+            {/* 1. WhatsApp Share Button (omitted on the first-complaint celebration card) */}
+            {!successResult.isFirstComplaint && (
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-h-[46px] px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-semibold text-xs sm:text-sm shadow-sm flex items-center justify-center gap-2 transition-all cursor-pointer"
+              >
+                <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current shrink-0" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
+                </svg>
+                <span>{t.receiptShareWhatsApp || (lang === 'hi' ? 'WhatsApp पर शेयर करें' : 'Share on WhatsApp')}</span>
+              </a>
+            )}
 
             {/* 2. Download Receipt Button */}
             <button

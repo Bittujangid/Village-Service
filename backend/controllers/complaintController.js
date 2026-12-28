@@ -176,8 +176,15 @@ const createComplaint = async (req, res, next) => {
     // 4. Create a tracking ID that does not already exist in MongoDB
     const trackingId = await generateUniqueTrackingId();
 
-    // 5. Build and save the new complaint document in MongoDB (submitter counts as first supporter)
+    // 5. Check whether this mobile number is filing its very first complaint
     const normalizedPhone = normalizeIndianPhone(complaintInput.phone);
+    const phoneLookup = normalizedPhone
+      ? { $in: [normalizedPhone.digits, normalizedPhone.formatted] }
+      : complaintInput.phone;
+    const previousComplaintCount = await Complaint.countDocuments({ phone: phoneLookup });
+    const isFirstComplaint = previousComplaintCount === 0;
+
+    // 6. Build and save the new complaint document in MongoDB (submitter counts as first supporter)
     const initialSupporters = normalizedPhone ? [normalizedPhone.formatted] : [];
 
     const newComplaint = new Complaint({
@@ -198,11 +205,12 @@ const createComplaint = async (req, res, next) => {
 
     const savedComplaint = await newComplaint.save();
 
-    // 6. Return the saved complaint and tracking ID to the client
+    // 7. Return the saved complaint, tracking ID, and first-complaint flag to the client
     return res.status(201).json({
       success: true,
       message: 'शिकायत सफलतापूर्वक दर्ज कर ली गई है। (Complaint registered successfully)',
       trackingId: savedComplaint.trackingId,
+      isFirstComplaint,
       data: savedComplaint
     });
   } catch (error) {
