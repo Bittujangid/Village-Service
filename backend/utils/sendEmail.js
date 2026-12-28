@@ -260,8 +260,115 @@ const generateResolutionEmailHtml = ({ citizenName, trackingId, category, wardNu
 };
 
 
+// Escape HTML-special characters so admin remarks or citizen names render safely in email clients
+const escapeHtml = (value) => {
+  if (value === undefined || value === null) return '';
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+};
+
+/**
+ * Generate responsive HTML template for Complaint Rejection Email (Bilingual)
+ *
+ * @param {object} data
+ * @param {string} data.citizenName - Citizen's full name
+ * @param {string} data.trackingId  - Complaint tracking ID
+ * @param {string} data.category    - Complaint category
+ * @param {number} data.wardNumber  - Ward number
+ * @param {string} [data.adminRemarks] - Admin rejection reason / remark
+ * @param {Date|string} [data.rejectedAt] - Rejection timestamp
+ */
+const generateRejectionEmailHtml = ({
+  citizenName,
+  trackingId,
+  category,
+  wardNumber,
+  adminRemarks,
+  rejectedAt,
+}) => {
+  const dateObj = rejectedAt ? new Date(rejectedAt) : new Date();
+  const dateStr = dateObj.toLocaleDateString('hi-IN', {
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric',
+  });
+
+  const cleanRemarks = typeof adminRemarks === 'string' ? adminRemarks.trim() : '';
+  const displayRemarks = cleanRemarks
+    ? escapeHtml(cleanRemarks)
+    : 'प्रशासनिक समीक्षा के उपरांत यह शिकायत अस्वीकृत की गई है। (This complaint could not be accepted after administrative review.)';
+
+  return `
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>शिकायत अस्वीकृति सूचना | ग्राम पंचायत सहरी</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f1f5f9; margin: 0; padding: 20px; color: #1e293b; }
+    .container { max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 16px; overflow: hidden; border: 1px solid #e2e8f0; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
+    .header { background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); padding: 32px 24px; text-align: center; color: #fff; }
+    .header h1 { margin: 0; font-size: 22px; font-weight: 800; }
+    .header p { margin: 6px 0 0 0; font-size: 13px; color: #cbd5e1; }
+    .content { padding: 28px; }
+    .badge { display: inline-block; background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; border-radius: 20px; padding: 6px 16px; font-weight: 700; font-size: 14px; margin-bottom: 20px; }
+    .details-table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+    .details-table td { padding: 10px 12px; font-size: 13px; border-bottom: 1px solid #f1f5f9; }
+    .details-table td:first-child { font-weight: 600; color: #64748b; width: 40%; }
+    .tracking-id { font-size: 22px; font-weight: 900; color: #0f172a; letter-spacing: 2px; font-family: monospace; }
+    .remarks-box { background: #fef2f2; border-left: 4px solid #ef4444; border-radius: 8px; padding: 14px 16px; margin: 20px 0; font-size: 13px; color: #7f1d1d; line-height: 1.5; }
+    .note-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 14px; margin-top: 18px; font-size: 13px; color: #475569; line-height: 1.55; }
+    .footer { background: #f8fafc; padding: 18px 24px; text-align: center; font-size: 12px; color: #94a3b8; border-top: 1px solid #e2e8f0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>ग्राम पंचायत सहरी</h1>
+      <p>Citizen Portal &mdash; Grievance Status Update</p>
+    </div>
+    <div class="content">
+      <p style="font-size:15px;font-weight:600;">नमस्ते, ${escapeHtml(citizenName || 'नागरिक')},</p>
+      <p style="font-size:14px;color:#475569;line-height:1.6;">
+        आपकी दर्ज शिकायत की समीक्षा के उपरांत उसे वर्तमान में अस्वीकृत किया गया है।<br>
+        (After review, your complaint has been marked as rejected.)
+      </p>
+      <div style="text-align:center;margin:16px 0;">
+        <span class="badge">&#x274C; अस्वीकृत (Rejected)</span>
+      </div>
+      <table class="details-table">
+        <tr><td>ट्रैकिंग आईडी (Complaint ID)</td><td><span class="tracking-id">#${escapeHtml(trackingId)}</span></td></tr>
+        <tr><td>श्रेणी (Category)</td><td>${escapeHtml(category || '—')}</td></tr>
+        <tr><td>वार्ड नंबर (Ward)</td><td>वार्ड ${escapeHtml(wardNumber)}</td></tr>
+        <tr><td>अपडेट दिनांक (Date)</td><td>${dateStr}</td></tr>
+      </table>
+      <div class="remarks-box">
+        <strong>अस्वीकृति का कारण / प्रशासनिक टिप्पणी (Reason / Admin Remarks):</strong><br>
+        ${displayRemarks}
+      </div>
+      <div class="note-box">
+        यदि समस्या अभी भी बनी हुई है, तो कृपया स्पष्ट विवरण एवं साफ़ फोटो के साथ ग्राम पंचायत पोर्टल पर शिकायत पुनः दर्ज करें।<br>
+        (If the issue still persists, please feel free to re-submit your complaint on the portal with clearer details and a photo.)
+      </div>
+    </div>
+    <div class="footer">
+      ग्राम पंचायत सहरी, राजस्थान &bull; डिजिटल इंडिया मिशन<br>
+      यह एक स्वचालित ईमेल है, कृपया इसका उत्तर न दें।
+    </div>
+  </div>
+</body>
+</html>
+  `;
+};
+
 module.exports = {
   sendEmail,
   generateResetPasswordEmailHtml,
   generateResolutionEmailHtml,
+  generateRejectionEmailHtml,
 };

@@ -6,7 +6,8 @@ const Complaint = require('../models/Complaint');
 const {
   sendEmail,
   generateResetPasswordEmailHtml,
-  generateResolutionEmailHtml
+  generateResolutionEmailHtml,
+  generateRejectionEmailHtml
 } = require('../utils/sendEmail');
 const { recordFailedAttempt, resetFailedAttempts } = require('../middleware/loginLimiter');
 
@@ -75,6 +76,11 @@ const normalizeComplaintStatus = (rawStatus) => {
 // Check whether a status string counts as resolved in emails and ward analytics
 const isResolvedStatus = (rawStatus) => {
   return normalizeComplaintStatus(rawStatus) === STATUS_RESOLVED;
+};
+
+// Check whether a status string counts as rejected so duplicate rejection emails are skipped
+const isRejectedStatus = (rawStatus) => {
+  return normalizeComplaintStatus(rawStatus) === STATUS_REJECTED;
 };
 
 // Increment failed login counters and lock the admin account after too many failures
@@ -189,6 +195,40 @@ const sendResolutionEmailInBackground = (complaint) => {
       });
     } catch (emailErr) {
       console.warn('[updateComplaintStatus] Resolution email failed (non-critical):', emailErr.message);
+    }
+  });
+};
+
+// Send the complaint rejection email in the background so API responses never wait or fail
+const sendRejectionEmailInBackground = (complaint) => {
+  if (!complaint.email || !EMAIL_REGEX.test(complaint.email)) {
+    return;
+  }
+
+  setImmediate(async () => {
+    try {
+      const cleanRemarks = (complaint.adminRemarks || '').trim();
+      const remarksText = cleanRemarks
+        ? cleanRemarks
+        : 'प्रशासनिक समीक्षा के उपरांत यह शिकायत अस्वीकृत की गई है। (This complaint could not be accepted after administrative review.)';
+
+      const html = generateRejectionEmailHtml({
+        citizenName: complaint.citizenName,
+        trackingId: complaint.trackingId,
+        category: complaint.category,
+        wardNumber: complaint.wardNumber,
+        adminRemarks: cleanRemarks,
+        rejectedAt: complaint.updatedAt
+      });
+
+      await sendEmail({
+        to: complaint.email,
+        subject: `शिकायत अस्वीकृति सूचना - #${complaint.trackingId} | ग्राम पंचायत सहरी`,
+        html,
+        text: `नमस्ते ${complaint.citizenName || 'नागरिक'},\n\nआपकी शिकायत #${complaint.trackingId} (${complaint.category}, वार्ड ${complaint.wardNumber}) समीक्षा के उपरांत अस्वीकृत (Rejected) की गई है।\n\nकारण / टिप्पणी: ${remarksText}\n\nयदि समस्या अभी भी बनी हुई है, तो कृपया स्पष्ट विवरण एवं साफ़ फोटो के साथ शिकायत पुनः दर्ज करें।\n(If the issue persists, please re-submit your complaint with clearer details and a photo.)\n\nग्राम पंचायत सहरी`
+      });
+    } catch (emailErr) {
+      console.warn('[updateComplaintStatus] Rejection email failed (non-critical):', emailErr.message);
     }
   });
 };
@@ -508,8 +548,9 @@ const updateComplaintStatus = async (req, res, next) => {
       });
     }
 
-    // 4. Track whether the complaint was already resolved so duplicate emails are never sent
+    // 4. Track prior status so duplicate resolution or rejection emails are never sent
     const wasAlreadyResolved = isResolvedStatus(complaint.status);
+    const wasAlreadyRejected = isRejectedStatus(complaint.status);
 
     if (normalizedStatus) {
       complaint.status = normalizedStatus;
@@ -522,9 +563,11 @@ const updateComplaintStatus = async (req, res, next) => {
     // 5. Save updated complaint to MongoDB
     const updatedComplaint = await complaint.save();
 
-    // 6. Trigger Brevo/SMTP resolution email alert non-blockingly
+    // 6. Trigger Brevo/SMTP status email alert non-blockingly
     if (normalizedStatus === STATUS_RESOLVED && !wasAlreadyResolved) {
       sendResolutionEmailInBackground(updatedComplaint);
+    } else if (normalizedStatus === STATUS_REJECTED && !wasAlreadyRejected) {
+      sendRejectionEmailInBackground(updatedComplaint);
     }
 
     return res.status(200).json({
