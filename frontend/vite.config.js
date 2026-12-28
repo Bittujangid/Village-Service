@@ -44,6 +44,10 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // Silently activate new service workers immediately without update banners/prompts
+        skipWaiting: true,
+        clientsClaim: true,
+        cleanupOutdatedCaches: true,
         // Keep SPA navigation fallback away from backend API endpoints
         navigateFallbackDenylist: [/^\/api\//],
         // Always hit the network for live complaints, notices, and admin API data

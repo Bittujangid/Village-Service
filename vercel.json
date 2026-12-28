@@ -12,6 +12,33 @@
       ]
     },
     {
+      "source": "/sw.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, no-store, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/registerSW.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, no-store, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/manifest.webmanifest",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, no-store, must-revalidate"
+        }
+      ]
+    },
+    {
       "source": "/assets/(.*)",
       "headers": [
         {
@@ -23,7 +50,7 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!assets/|favicon\\.ico).*)",
+      "source": "/((?!assets/|favicon\\.ico|sw\\.js|registerSW\\.js|manifest\\.webmanifest|workbox-|pwa-|apple-touch-icon\\.png|sarpanch\\.png).*)",
       "destination": "/index.html"
     }
   ]
