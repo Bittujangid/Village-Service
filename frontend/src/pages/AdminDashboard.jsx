@@ -1357,7 +1357,7 @@ const AdminDashboard = () => {
 
       {/* 1. Deep Charcoal Navy Sticky Admin Header */}
       <header className="sticky top-0 z-40 w-full bg-gradient-to-r from-[#0F172A] via-[#16213E] to-[#0F172A] shadow-sm shadow-slate-950/15">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2 sm:gap-3">
+        <div className="max-w-7xl mx-auto px-2.5 sm:px-6 py-2 sm:py-2.5 flex items-center justify-between gap-1.5 sm:gap-3">
           {/* Left: Clickable Portal Identity (navigates to Home without logging out) */}
           <Link
             to="/"
@@ -1365,35 +1365,36 @@ const AdminDashboard = () => {
             title={isHi ? 'मुख्य पृष्ठ पर जाएं' : 'Go to Home Page'}
             aria-label={isHi ? 'मुख्य पृष्ठ पर जाएं' : 'Go to Home Page'}
           >
-            {avatarError ? (
-              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/10 border border-white/20 text-indigo-200 flex items-center justify-center shrink-0">
-                <ShieldCheck className="w-5 h-5" />
-              </div>
-            ) : (
-              <img
-                src="/sarpanch.png"
-                alt={isHi ? 'श्री लखन गुर्जर (सरपंच)' : 'Shree Lakhan Gurjar (Sarpanch)'}
-                onError={() => setAvatarError(true)}
-                className="w-9 h-9 sm:w-10 sm:h-10 rounded-full object-cover object-[center_20%] border border-white/20 bg-slate-800 shrink-0 group-hover:border-indigo-300/60 transition-colors"
-              />
-            )}
+            <div className="relative shrink-0">
+              {avatarError ? (
+                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/10 border border-white/20 text-indigo-200 flex items-center justify-center">
+                  <ShieldCheck className="w-5 h-5" />
+                </div>
+              ) : (
+                <img
+                  src="/sarpanch.png"
+                  alt={isHi ? 'श्री लखन गुर्जर (सरपंच)' : 'Shree Lakhan Gurjar (Sarpanch)'}
+                  onError={() => setAvatarError(true)}
+                  className="w-9 h-9 sm:w-10 sm:h-10 rounded-full object-cover object-[center_20%] border border-white/20 bg-slate-800 group-hover:border-indigo-300/60 transition-colors"
+                />
+              )}
+              {/* Compact pulsing emerald Live dot (visible on mobile & desktop without extra width) */}
+              <span
+                className="absolute bottom-0 right-0 flex h-2.5 w-2.5"
+                title={isHi ? 'लाइव' : 'Live'}
+                aria-label={isHi ? 'लाइव' : 'Live'}
+              >
+                <span className="animate-ping motion-reduce:animate-none absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400 ring-2 ring-[#0F172A]" />
+              </span>
+            </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h1 className="text-sm sm:text-base font-bold text-white group-hover:text-indigo-100 tracking-tight truncate transition-colors">
+                <h1 className="text-[13px] sm:text-base font-bold text-white group-hover:text-indigo-100 tracking-[-0.015em] sm:tracking-tight whitespace-nowrap sm:truncate transition-colors">
                   {isHi ? 'ग्राम पंचायत सहरी' : 'Gram Panchayat Sahari'}
                 </h1>
                 <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md bg-indigo-400/15 border border-indigo-300/30 text-indigo-200 text-[10px] font-bold tracking-wider uppercase shrink-0">
                   {isHi ? 'प्रशासन' : 'Admin'}
-                </span>
-                <span
-                  className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-200 text-[10px] font-semibold shrink-0"
-                  aria-label={isHi ? 'सिस्टम लाइव है' : 'System is live'}
-                >
-                  <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
-                    <span className="animate-ping motion-reduce:animate-none absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
-                  </span>
-                  <span>{isHi ? 'लाइव' : 'Live'}</span>
                 </span>
               </div>
               <p className="text-[11px] text-slate-300 leading-tight truncate hidden sm:block">
@@ -1403,13 +1404,13 @@ const AdminDashboard = () => {
           </Link>
 
           {/* Right: Utility Capsule + Home */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            <div className="inline-flex items-center gap-0.5 sm:gap-1 rounded-full border border-white/15 bg-white/10 p-1">
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+            <div className="inline-flex items-center gap-0.5 sm:gap-1 rounded-full border border-white/15 bg-white/10 p-0.5 sm:p-1">
               <button
                 type="button"
                 onClick={handleRefreshAll}
                 disabled={loadingStats || loadingComplaints}
-                className="group p-1.5 rounded-full hover:bg-white/15 text-slate-200 hover:text-white transition-colors duration-150 disabled:opacity-50 cursor-pointer"
+                className="group p-1 sm:p-1.5 rounded-full hover:bg-white/15 text-slate-200 hover:text-white transition-colors duration-150 disabled:opacity-50 cursor-pointer"
                 title={isHi ? 'डेटा रीफ्रेश करें' : 'Refresh Data'}
                 aria-label={isHi ? 'डेटा रीफ्रेश करें' : 'Refresh Data'}
               >
@@ -1420,13 +1421,13 @@ const AdminDashboard = () => {
                 />
               </button>
 
-              <span className="h-4 w-px bg-white/15 mx-0.5" aria-hidden="true" />
+              <span className="h-3.5 sm:h-4 w-px bg-white/15 mx-0.5" aria-hidden="true" />
 
               <div className="inline-flex items-center gap-0.5" role="group" aria-label="Language switcher">
                 <button
                   type="button"
                   onClick={() => { if (lang !== 'hi') toggleLang(); }}
-                  className={`rounded-full px-2 sm:px-2.5 py-1 text-xs transition-colors duration-150 cursor-pointer whitespace-nowrap ${
+                  className={`rounded-full px-1.5 sm:px-2.5 py-1 text-[10.5px] sm:text-xs leading-none sm:leading-normal transition-colors duration-150 cursor-pointer whitespace-nowrap ${
                     isHi
                       ? 'bg-white text-[#0F172A] font-semibold'
                       : 'text-slate-300 hover:text-white font-medium'
@@ -1438,7 +1439,7 @@ const AdminDashboard = () => {
                 <button
                   type="button"
                   onClick={() => { if (lang !== 'en') toggleLang(); }}
-                  className={`rounded-full px-2 sm:px-2.5 py-1 text-xs transition-colors duration-150 cursor-pointer whitespace-nowrap ${
+                  className={`rounded-full px-1.5 sm:px-2.5 py-1 text-[10.5px] sm:text-xs leading-none sm:leading-normal transition-colors duration-150 cursor-pointer whitespace-nowrap ${
                     !isHi
                       ? 'bg-white text-[#0F172A] font-semibold'
                       : 'text-slate-300 hover:text-white font-medium'
@@ -1452,7 +1453,7 @@ const AdminDashboard = () => {
 
             <Link
               to="/"
-              className="px-2 sm:px-3 py-1.5 rounded-full text-xs font-semibold bg-white/10 hover:bg-white/15 border border-white/15 text-slate-200 hover:text-white inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+              className="p-1.5 sm:px-3 sm:py-1.5 rounded-full text-xs font-semibold bg-white/10 hover:bg-white/15 border border-white/15 text-slate-200 hover:text-white inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
               aria-label={isHi ? 'मुख्य पृष्ठ' : 'Home'}
               title={isHi ? 'मुख्य पृष्ठ पर जाएं' : 'Go to Home Page'}
             >
@@ -1477,13 +1478,13 @@ const AdminDashboard = () => {
               key={id}
               type="button"
               onClick={() => setActiveTab(id)}
-              className={`shrink-0 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-full whitespace-nowrap transition-all duration-200 active:scale-[0.98] inline-flex items-center gap-2 cursor-pointer ${
+              className={`shrink-0 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-full whitespace-nowrap transition-colors duration-150 inline-flex items-center gap-2 cursor-pointer ${
                 isActive
                   ? 'bg-[#0F172A] text-white shadow-xs'
                   : 'text-slate-600 hover:bg-slate-100 hover:text-[#0F172A]'
               }`}
             >
-              <Icon className={`w-3.5 h-3.5 shrink-0 transition-colors duration-200 ${isActive ? 'text-indigo-300' : 'text-slate-500'}`} />
+              <Icon className={`w-3.5 h-3.5 shrink-0 transition-colors duration-150 ${isActive ? 'text-indigo-300' : 'text-slate-500'}`} />
               <span>{label}</span>
               {count !== null && (
                 <span
