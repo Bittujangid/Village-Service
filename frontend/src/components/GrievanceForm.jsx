@@ -1828,9 +1828,9 @@ const GrievanceForm = ({ onSuccessClose }) => {
     }
   };
 
-  // Trigger confetti, haptic pulse, and soft chime ONLY on a citizen's first-ever complaint
+  // Trigger confetti, haptic pulse, and soft chime on EVERY successful complaint submission
   useEffect(() => {
-    if (!successResult?.isFirstComplaint) {
+    if (!successResult) {
       return undefined;
     }
 
@@ -1970,19 +1970,32 @@ const GrievanceForm = ({ onSuccessClose }) => {
             </div>
           </div>
 
-          {/* First-Time Digital Citizen Celebration Badge (shown ONLY when isFirstComplaint === true) */}
-          {successResult.isFirstComplaint && (
-            <div className="mt-4 p-4 rounded-xl bg-gradient-to-br from-[#0F172A] via-[#16213E] to-[#1E293B] border border-amber-400/60 shadow-[0_6px_22px_-4px_rgba(245,158,11,0.32)] text-center">
-              <p className="text-sm sm:text-base font-extrabold text-amber-300 tracking-tight">
-                {isHi ? '🏆 प्रथम डिजिटल नागरिक!' : '🏆 First-Time Digital Citizen!'}
-              </p>
-              <p className="mt-1 text-xs sm:text-[13px] text-slate-100 leading-relaxed">
-                {isHi
-                  ? '🎉 डिजिटल ग्राम पंचायत सहारी में आपका स्वागत है — आपकी पहली शिकायत सफलतापूर्वक दर्ज हो गई है।'
-                  : '🎉 Welcome to Digital Gram Panchayat Sahari — your first complaint has been filed successfully.'}
-              </p>
-            </div>
-          )}
+          {/* Celebration Badge: First-Time Digital Citizen vs. Repeat Submission Thank-You */}
+          <div className="mt-4 p-4 rounded-xl bg-gradient-to-br from-[#0F172A] via-[#16213E] to-[#1E293B] border border-amber-400/60 shadow-[0_6px_22px_-4px_rgba(245,158,11,0.32)] text-center">
+            {successResult.isFirstComplaint ? (
+              <>
+                <p className="text-sm sm:text-base font-extrabold text-amber-300 tracking-tight">
+                  {isHi ? '🏆 प्रथम डिजिटल नागरिक!' : '🏆 First-Time Digital Citizen!'}
+                </p>
+                <p className="mt-1 text-xs sm:text-[13px] text-slate-100 leading-relaxed">
+                  {isHi
+                    ? '🎉 डिजिटल ग्राम पंचायत सहारी में आपका स्वागत है — आपकी पहली शिकायत सफलतापूर्वक दर्ज हो गई है।'
+                    : '🎉 Welcome to Digital Gram Panchayat Sahari — your first complaint has been filed successfully.'}
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="text-sm sm:text-base font-extrabold text-amber-300 tracking-tight">
+                  {isHi ? 'धन्यवाद — आपकी शिकायत दर्ज हो गई!' : 'Thank you — Complaint Registered!'}
+                </p>
+                <p className="mt-1 text-xs sm:text-[13px] text-slate-100 leading-relaxed">
+                  {isHi
+                    ? '🎉 ग्राम पंचायत सहरी को बेहतर बनाने में सहयोग के लिए धन्यवाद।'
+                    : '🎉 Thank you for helping improve Gram Panchayat Sahari.'}
+                </p>
+              </>
+            )}
+          </div>
 
           {/* Reference ID Highlight Banner */}
           <div className="mt-4 p-3.5 sm:p-4 rounded-xl bg-gradient-to-r from-blue-50/70 via-slate-50 to-blue-50/70 border border-blue-200/80 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-2xs">
