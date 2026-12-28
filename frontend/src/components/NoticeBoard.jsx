@@ -537,9 +537,13 @@ ${description}
             {category && (
               <>
                 <span className="text-slate-300 shrink-0" aria-hidden="true">•</span>
-                <span className="inline-flex items-center gap-1 text-slate-500 font-medium min-w-0">
+                <span
+                  className="inline-flex items-center gap-1 text-slate-500 font-medium shrink-0"
+                  title={getCategoryDisplay(category)}
+                  aria-label={getCategoryDisplay(category)}
+                >
                   <CategoryIcon className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
-                  <span className="truncate">{getCategoryDisplay(category)}</span>
+                  <span className="hidden sm:inline whitespace-nowrap">{getCategoryDisplay(category)}</span>
                 </span>
               </>
             )}
