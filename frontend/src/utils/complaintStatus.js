@@ -202,24 +202,19 @@ export const getStatusMeta = (rawStatus, isHi = false) => {
   };
 };
 
-// The 5 active governance stages shown in Admin status dropdowns
+// All governance stages shown in Admin status dropdowns
 export const ADMIN_STATUS_OPTIONS = [
   STATUS_KEYS.PENDING,
   STATUS_KEYS.UNDER_REVIEW,
   STATUS_KEYS.SCHEDULED,
   STATUS_KEYS.FORWARDED,
   STATUS_KEYS.RESOLVED,
+  STATUS_KEYS.REJECTED,
 ];
 
-// Return status options for a specific complaint (includes legacy 'rejected' if already set)
+// Return localized status options for Admin status dropdowns
 export const getStatusOptionsForComplaint = (currentStatus, isHi = false) => {
-  const normalized = normalizeStatusKey(currentStatus);
-  const keys =
-    normalized === STATUS_KEYS.REJECTED
-      ? [...ADMIN_STATUS_OPTIONS, STATUS_KEYS.REJECTED]
-      : ADMIN_STATUS_OPTIONS;
-
-  return keys.map((key) => {
+  return ADMIN_STATUS_OPTIONS.map((key) => {
     const meta = STATUS_META[key];
     return {
       value: key,
@@ -235,6 +230,7 @@ export const getAdminFilterChips = (isHi = false) => [
   { value: STATUS_KEYS.SCHEDULED, label: isHi ? 'योजना में शामिल' : 'Scheduled / In Queue' },
   { value: STATUS_KEYS.FORWARDED, label: isHi ? 'विभाग को भेजा गया' : 'Forwarded to Department' },
   { value: STATUS_KEYS.RESOLVED, label: isHi ? 'समाधान हो गया' : 'Resolved' },
+  { value: STATUS_KEYS.REJECTED, label: isHi ? 'अस्वीकृत' : 'Rejected' },
 ];
 
 // Count statuses across a complaints array (used only as a fallback when stats API is unavailable)

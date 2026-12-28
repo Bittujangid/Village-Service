@@ -66,6 +66,7 @@ const complaintSchema = new mongoose.Schema(
           'scheduled',
           'forwarded',
           'resolved',
+          'rejected',
           'Pending',
           'In Progress',
           'Resolved',

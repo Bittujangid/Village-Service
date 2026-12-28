@@ -520,7 +520,7 @@ const updateComplaintStatus = async (req, res, next) => {
       if (!normalizedStatus) {
         return res.status(400).json({
           success: false,
-          message: 'अमान्य स्थिति। मान्य स्थितियां: pending, under_review, scheduled, forwarded, resolved'
+          message: 'अमान्य स्थिति। मान्य स्थितियां: pending, under_review, scheduled, forwarded, resolved, rejected'
         });
       }
     }
