@@ -109,9 +109,24 @@
   animation: avatarBreath 3.2s ease-in-out infinite;
 }
 
+/* Executive slow shimmer along the Admin Dashboard header bottom edge */
+.animate-admin-shimmer {
+  background: linear-gradient(
+    90deg,
+    #1e293b 0%,
+    rgba(59, 130, 246, 0.85) 26%,
+    rgba(34, 211, 238, 0.72) 52%,
+    rgba(251, 191, 36, 0.6) 76%,
+    #1e293b 100%
+  );
+  background-size: 240% 100%;
+  animation: navbarShimmer 8s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-navbar-shimmer,
-  .animate-avatar-breath {
+  .animate-avatar-breath,
+  .animate-admin-shimmer {
     animation: none;
   }
 }

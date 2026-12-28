@@ -1385,6 +1385,16 @@ const AdminDashboard = () => {
                 <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md bg-indigo-400/15 border border-indigo-300/30 text-indigo-200 text-[10px] font-bold tracking-wider uppercase shrink-0">
                   {isHi ? 'प्रशासन' : 'Admin'}
                 </span>
+                <span
+                  className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-200 text-[10px] font-semibold shrink-0"
+                  aria-label={isHi ? 'सिस्टम लाइव है' : 'System is live'}
+                >
+                  <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
+                    <span className="animate-ping motion-reduce:animate-none absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
+                  </span>
+                  <span>{isHi ? 'लाइव' : 'Live'}</span>
+                </span>
               </div>
               <p className="text-[11px] text-slate-300 leading-tight truncate hidden sm:block">
                 {isHi ? 'प्रशासनिक नियंत्रण डैशबोर्ड' : 'Administration Control Console'}
@@ -1452,8 +1462,11 @@ const AdminDashboard = () => {
           </div>
         </div>
 
-        {/* Crisp bottom accent line */}
-        <div className="h-[2px] w-full bg-gradient-to-r from-slate-800 via-indigo-400/70 to-slate-800" aria-hidden="true" />
+        {/* Subtle animated executive bottom accent line (royal blue / cyan / gold) */}
+        <div
+          className="h-[2px] w-full animate-admin-shimmer motion-reduce:animate-none"
+          aria-hidden="true"
+        />
       </header>
 
       {/* 2. Clean Navigation Tabs */}
@@ -1464,13 +1477,13 @@ const AdminDashboard = () => {
               key={id}
               type="button"
               onClick={() => setActiveTab(id)}
-              className={`shrink-0 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-full whitespace-nowrap transition-colors duration-150 inline-flex items-center gap-2 cursor-pointer ${
+              className={`shrink-0 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-full whitespace-nowrap transition-all duration-200 active:scale-[0.98] inline-flex items-center gap-2 cursor-pointer ${
                 isActive
                   ? 'bg-[#0F172A] text-white shadow-xs'
                   : 'text-slate-600 hover:bg-slate-100 hover:text-[#0F172A]'
               }`}
             >
-              <Icon className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-indigo-300' : 'text-slate-500'}`} />
+              <Icon className={`w-3.5 h-3.5 shrink-0 transition-colors duration-200 ${isActive ? 'text-indigo-300' : 'text-slate-500'}`} />
               <span>{label}</span>
               {count !== null && (
                 <span
