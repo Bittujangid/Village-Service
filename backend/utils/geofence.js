@@ -1,8 +1,8 @@
 // Default Gram Panchayat Sahari center coordinates and geofence radius.
 // Environment variables override these defaults in production if needed.
-const DEFAULT_VILLAGE_CENTER_LAT = 27.299563;
-const DEFAULT_VILLAGE_CENTER_LNG = 76.935777;
-const DEFAULT_VILLAGE_RADIUS_KM = 4;
+const DEFAULT_VILLAGE_CENTER_LAT = 27.303300;
+const DEFAULT_VILLAGE_CENTER_LNG = 76.939014;
+const DEFAULT_VILLAGE_RADIUS_KM = 1.3;
 
 // Mean radius of the Earth in kilometers (used by the Haversine formula).
 const EARTH_RADIUS_KM = 6371;

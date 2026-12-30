@@ -672,7 +672,7 @@ const GrievanceForm = ({ onSuccessClose }) => {
   const celebrationTimersRef = useRef([]);
 
   // Mandatory GPS location states — submission is blocked without coordinates.
-  // Users >= 4 km away can still submit; the server flags them as "outside".
+  // Users >= 1.3 km away can still submit; the server flags them as "outside".
   const [locationCoords, setLocationCoords] = useState(null);
   const [locationStatus, setLocationStatus] = useState('idle'); // 'idle' | 'fetching' | 'captured' | 'unavailable'
   const [locationErrorCode, setLocationErrorCode] = useState(null); // 1 | 2 | 3 | 'unsupported' | null
