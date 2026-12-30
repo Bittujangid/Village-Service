@@ -29,14 +29,59 @@ const getFirebaseAdminApp = () => {
   });
 };
 
+const INDIAN_PHONE_REGEX = /^[6-9]\d{9}$/;
+
+// Normalize a 10-digit or +91 Indian phone number into "+91XXXXXXXXXX" (or null if invalid)
+const normalizeVerifiedPhone = (rawPhone) => {
+  if (!rawPhone) {
+    return null;
+  }
+
+  let digits = String(rawPhone).replace(/\D/g, '');
+  if (digits.length === 12 && digits.startsWith('91')) {
+    digits = digits.slice(2);
+  }
+
+  if (!INDIAN_PHONE_REGEX.test(digits)) {
+    return null;
+  }
+
+  return `+91${digits}`;
+};
+
+// When ALLOW_DEV_OTP=true, allow a valid phone from X-Dev-Otp-Phone header (pre-Multer) or req.body.phone
+const tryDevOtpFallback = (req, res, next) => {
+  if (process.env.ALLOW_DEV_OTP !== 'true') {
+    return false;
+  }
+
+  const rawPhone = req.headers['x-dev-otp-phone'] || req.body?.phone;
+  const normalizedPhone = normalizeVerifiedPhone(rawPhone);
+  if (!normalizedPhone) {
+    return false;
+  }
+
+  req.verifiedPhone = normalizedPhone;
+  req.isDevOtp = true;
+  next();
+  return true;
+};
+
 /**
  * Middleware to verify a Firebase Phone Auth ID Token sent in `Authorization: Bearer <idToken>`.
  * Attaches `req.firebaseUser` (decoded token) and `req.verifiedPhone` (`decoded.phone_number`).
+ * When `ALLOW_DEV_OTP=true`, falls back to a validated phone number in `X-Dev-Otp-Phone` / `req.body.phone`.
  */
 const verifyFirebaseToken = async (req, res, next) => {
   try {
     const authHeader = req.headers.authorization || '';
-    if (!authHeader.startsWith('Bearer ')) {
+    const hasBearerToken = authHeader.startsWith('Bearer ') && authHeader.slice('Bearer '.length).trim();
+
+    if (!hasBearerToken) {
+      if (tryDevOtpFallback(req, res, next)) {
+        return;
+      }
+
       return res.status(401).json({
         success: false,
         message:
@@ -45,16 +90,12 @@ const verifyFirebaseToken = async (req, res, next) => {
     }
 
     const idToken = authHeader.slice('Bearer '.length).trim();
-    if (!idToken) {
-      return res.status(401).json({
-        success: false,
-        message:
-          'अमान्य सत्यापन टोकन। कृपया दोबारा OTP सत्यापित करें। / Invalid verification token. Please verify OTP again.'
-      });
-    }
-
     const app = getFirebaseAdminApp();
     if (!app) {
+      if (tryDevOtpFallback(req, res, next)) {
+        return;
+      }
+
       console.error(
         '[verifyFirebaseToken] Missing FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, or FIREBASE_PRIVATE_KEY'
       );
@@ -67,6 +108,10 @@ const verifyFirebaseToken = async (req, res, next) => {
 
     const decoded = await getAuth(app).verifyIdToken(idToken);
     if (!decoded || !decoded.phone_number) {
+      if (tryDevOtpFallback(req, res, next)) {
+        return;
+      }
+
       return res.status(401).json({
         success: false,
         message:
@@ -76,8 +121,13 @@ const verifyFirebaseToken = async (req, res, next) => {
 
     req.firebaseUser = decoded;
     req.verifiedPhone = decoded.phone_number;
+    req.isDevOtp = false;
     return next();
   } catch (error) {
+    if (tryDevOtpFallback(req, res, next)) {
+      return;
+    }
+
     console.warn('[verifyFirebaseToken] Token verification failed:', error?.code || error?.message);
 
     if (error && error.code === 'auth/id-token-expired') {

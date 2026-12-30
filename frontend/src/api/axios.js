@@ -9,7 +9,10 @@ const api = axios.create({
 api.interceptors.request.use(
   (config) => {
     const existingAuth = config.headers?.Authorization || config.headers?.authorization;
-    if (existingAuth) {
+    const isDevOtpRequest = Boolean(
+      config.headers?.['X-Dev-Otp-Phone'] || config.headers?.['x-dev-otp-phone']
+    );
+    if (existingAuth || isDevOtpRequest) {
       return config;
     }
 

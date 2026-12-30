@@ -3,11 +3,13 @@ import api from './axios';
 /**
  * Submit a citizen grievance/complaint (supports multipart with optional image)
  * @param {FormData|object} formData
- * @param {string} [idToken] - Verified Firebase Phone Auth ID token
+ * @param {string|null} [idToken] - Verified Firebase Phone Auth ID token
+ * @param {string} [devOtpPhone] - 10-digit phone sent only when VITE_ALLOW_DEV_OTP === 'true'
  * @returns {Promise}
  */
-export const submitComplaint = async (formData, idToken) => {
+export const submitComplaint = async (formData, idToken, devOtpPhone) => {
   const isFormData = formData instanceof FormData;
+  const allowDevOtp = import.meta.env.VITE_ALLOW_DEV_OTP === 'true';
   const headers = {};
 
   if (isFormData) {
@@ -16,6 +18,8 @@ export const submitComplaint = async (formData, idToken) => {
 
   if (idToken) {
     headers.Authorization = `Bearer ${idToken}`;
+  } else if (allowDevOtp && devOtpPhone) {
+    headers['X-Dev-Otp-Phone'] = String(devOtpPhone).trim();
   }
 
   const config = Object.keys(headers).length > 0 ? { headers } : undefined;
