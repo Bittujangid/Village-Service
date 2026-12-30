@@ -3,18 +3,22 @@ import api from './axios';
 /**
  * Submit a citizen grievance/complaint (supports multipart with optional image)
  * @param {FormData|object} formData
+ * @param {string} [idToken] - Verified Firebase Phone Auth ID token
  * @returns {Promise}
  */
-export const submitComplaint = async (formData) => {
+export const submitComplaint = async (formData, idToken) => {
   const isFormData = formData instanceof FormData;
-  const config = isFormData
-    ? {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
-      }
-    : undefined;
+  const headers = {};
 
+  if (isFormData) {
+    headers['Content-Type'] = 'multipart/form-data';
+  }
+
+  if (idToken) {
+    headers.Authorization = `Bearer ${idToken}`;
+  }
+
+  const config = Object.keys(headers).length > 0 ? { headers } : undefined;
   const response = await api.post('/complaints', formData, config);
   return response.data;
 };

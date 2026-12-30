@@ -5,9 +5,14 @@ const api = axios.create({
   timeout: 60000, // 60s timeout to allow Render free tier backend cold-starts to wake up
 });
 
-// Request interceptor to attach Bearer token (session-only)
+// Request interceptor to attach admin Bearer token (session-only) without overriding explicit auth headers (e.g. Firebase ID token)
 api.interceptors.request.use(
   (config) => {
+    const existingAuth = config.headers?.Authorization || config.headers?.authorization;
+    if (existingAuth) {
+      return config;
+    }
+
     // Strictly session-only: read ONLY from sessionStorage
     const token =
       sessionStorage.getItem('gramseva_token') ||

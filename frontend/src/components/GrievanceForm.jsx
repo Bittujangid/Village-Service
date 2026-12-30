@@ -51,9 +51,7 @@ const TOTAL_WARDS = 7;
 const WARDS = Array.from({ length: TOTAL_WARDS }, (_, index) => index + 1);
 const PHONE_REGEX = /^[6-9]\d{9}$/;
 const OTP_LENGTH = 6;
-const DEV_MODE_OTP_CODE = '123456';
 const OTP_RESEND_COOLDOWN_SECONDS = 60;
-const DEV_OTP_RESEND_COOLDOWN_SECONDS = 30;
 const MIN_NAME_LENGTH = 3;
 const MIN_DESCRIPTION_LENGTH = 10;
 const MAX_IMAGE_SIZE_MB = 10;
@@ -115,22 +113,6 @@ const INITIAL_FORM_DATA = {
   email: '',
 };
 
-const DEV_OTP_ERROR_CODES = [
-  'auth/billing-not-enabled',
-  'auth/operation-not-allowed',
-  'auth/quota-exceeded',
-  'auth/too-many-requests',
-  'auth/internal-error',
-];
-
-const DEV_OTP_TOAST_STYLE = {
-  background: '#064e3b',
-  color: '#ecfdf5',
-  fontWeight: '600',
-  borderRadius: '12px',
-  border: '1px solid #10b981',
-};
-
 const INPUT_ERROR_CLASSES =
   'border-red-400 bg-red-50/30 focus:border-red-500 focus:ring-4 focus:ring-red-500/10';
 const INPUT_DEFAULT_CLASSES =
@@ -183,26 +165,34 @@ const getCategories = (lang) => {
   ];
 };
 
-// Check whether a Firebase OTP error should fall back to Dev Mode test OTP
-const isDevOtpFallbackError = (error) => {
-  if (error && DEV_OTP_ERROR_CODES.includes(error.code)) {
-    return true;
-  }
-
-  if (error && error.message && error.message.toLowerCase().includes('billing')) {
-    return true;
-  }
-
-  return false;
-};
-
 // Build a user-friendly error message when sending an SMS OTP fails
 const getSendOtpErrorMessage = (error, isHi) => {
   if (error && error.code === 'auth/invalid-phone-number') {
-    if (isHi) {
-      return 'अमान्य मोबाइल नंबर दर्ज किया गया है।';
-    }
-    return 'Invalid phone number format.';
+    return isHi ? 'अमान्य मोबाइल नंबर दर्ज किया गया है।' : 'Invalid phone number format.';
+  }
+
+  if (error && error.code === 'auth/too-many-requests') {
+    return isHi
+      ? 'बहुत अधिक OTP अनुरोध किए गए हैं। कृपया थोड़ी देर बाद पुनः प्रयास करें।'
+      : 'Too many OTP requests. Please try again later.';
+  }
+
+  if (error && error.code === 'auth/quota-exceeded') {
+    return isHi
+      ? 'दैनिक SMS OTP सीमा समाप्त हो गई है। कृपया बाद में प्रयास करें।'
+      : 'SMS OTP quota exceeded. Please try again later.';
+  }
+
+  if (error && (error.code === 'auth/billing-not-enabled' || error.code === 'auth/operation-not-allowed')) {
+    return isHi
+      ? 'Firebase Phone Authentication सक्षम नहीं है। कृपया प्रशासन से संपर्क करें।'
+      : 'Firebase Phone Authentication is not enabled. Please contact the administrator.';
+  }
+
+  if (error && error.code === 'auth/captcha-check-failed') {
+    return isHi
+      ? 'reCAPTCHA सत्यापन विफल हुआ। कृपया पेज रीफ्रेश कर पुनः प्रयास करें।'
+      : 'reCAPTCHA verification failed. Please refresh and try again.';
   }
 
   if (error && error.message) {
@@ -684,9 +674,9 @@ const GrievanceForm = ({ onSuccessClose }) => {
       typeof locationCoords.longitude === 'number'
   );
 
-  // Phone OTP verification states
+  // Phone OTP verification states (Firebase Phone Auth)
   const [isPhoneVerified, setIsPhoneVerified] = useState(false);
-  const [isDevOtp, setIsDevOtp] = useState(false);
+  const [firebaseIdToken, setFirebaseIdToken] = useState('');
   const [otpSent, setOtpSent] = useState(false);
   const [otpCode, setOtpCode] = useState('');
   const [isSendingOtp, setIsSendingOtp] = useState(false);
@@ -751,7 +741,7 @@ const GrievanceForm = ({ onSuccessClose }) => {
   // Reset phone OTP verification state when the user changes or edits the phone number
   const resetOtpState = () => {
     setIsPhoneVerified(false);
-    setIsDevOtp(false);
+    setFirebaseIdToken('');
     setOtpSent(false);
     setOtpCode('');
   };
@@ -1399,7 +1389,7 @@ const GrievanceForm = ({ onSuccessClose }) => {
     }
   };
 
-  // Validate the mobile number and send an SMS OTP via Firebase (with Dev Mode fallback)
+  // Validate the mobile number and send a real SMS OTP via Firebase Phone Auth
   const handleSendOtp = async () => {
     const cleanPhone = formData.phone.trim();
 
@@ -1416,7 +1406,7 @@ const GrievanceForm = ({ onSuccessClose }) => {
 
     setIsSendingOtp(true);
     setOtpCode('');
-    setIsDevOtp(false);
+    setFirebaseIdToken('');
 
     try {
       // Step 2: Initialize invisible reCAPTCHA and ask Firebase to send the SMS code
@@ -1433,7 +1423,6 @@ const GrievanceForm = ({ onSuccessClose }) => {
       const confirmation = await signInWithPhoneNumber(auth, formattedPhone, verifier);
 
       setConfirmationResult(confirmation);
-      setIsDevOtp(false);
       setOtpSent(true);
       setOtpCode('');
       setResendCooldown(OTP_RESEND_COOLDOWN_SECONDS);
@@ -1442,27 +1431,8 @@ const GrievanceForm = ({ onSuccessClose }) => {
           (isHi ? 'OTP आपके मोबाइल पर भेज दिया गया है।' : 'OTP has been sent to your mobile.')
       );
     } catch (error) {
-      console.warn('Firebase send OTP attempt note:', error?.code || error?.message);
-
-      // Step 3: Fall back to Dev Mode test OTP when billing/quota is unavailable
-      if (isDevOtpFallbackError(error)) {
-        setIsDevOtp(true);
-        setConfirmationResult(null);
-        setOtpSent(true);
-        setOtpCode('');
-        setResendCooldown(DEV_OTP_RESEND_COOLDOWN_SECONDS);
-
-        toast(
-          'Dev Mode Active: Please use test code 123456 to verify.',
-          {
-            icon: 'ℹ️',
-            duration: 6000,
-            style: DEV_OTP_TOAST_STYLE,
-          }
-        );
-      } else {
-        toast.error(getSendOtpErrorMessage(error, isHi));
-      }
+      console.warn('Firebase send OTP error:', error?.code || error?.message);
+      toast.error(getSendOtpErrorMessage(error, isHi));
 
       // Clear failed verifier so the next OTP request starts cleanly
       if (window.recaptchaVerifier) {
@@ -1478,7 +1448,7 @@ const GrievanceForm = ({ onSuccessClose }) => {
     }
   };
 
-  // Verify the entered 6-digit OTP against either Dev Mode or Firebase confirmation
+  // Verify the entered 6-digit OTP via Firebase and capture the ID token for submission
   const handleVerifyOtp = async () => {
     const cleanOtp = otpCode.trim();
 
@@ -1489,34 +1459,19 @@ const GrievanceForm = ({ onSuccessClose }) => {
 
     setIsVerifyingOtp(true);
     try {
-      // Case 1: Dev Mode fallback verification
-      if (isDevOtp) {
-        if (cleanOtp === DEV_MODE_OTP_CODE) {
-          markPhoneAsVerified(
-            isHi ? 'नंबर सफलतापूर्वक सत्यापित (Dev Mode)' : 'Phone Verified (Dev Mode)'
-          );
-          return;
-        }
-
+      if (!confirmationResult) {
         throw new Error(
-          isHi
-            ? 'अमान्य OTP कोड। Dev Mode में 123456 दर्ज करें।'
-            : 'Invalid OTP code. In Dev Mode, please enter 123456.'
+          isHi ? 'कृपया पहले "OTP भेजें" पर क्लिक करें।' : 'Please send OTP first.'
         );
       }
 
-      // Case 2: Live Firebase SMS OTP verification
-      if (confirmationResult) {
-        await confirmationResult.confirm(cleanOtp);
-        markPhoneAsVerified(
-          t.otpVerifySuccess ||
-            (isHi ? 'मोबाइल नंबर सफलतापूर्वक सत्यापित हुआ!' : 'Mobile number verified successfully!')
-        );
-        return;
-      }
+      const userCredential = await confirmationResult.confirm(cleanOtp);
+      const idToken = await userCredential.user.getIdToken();
+      setFirebaseIdToken(idToken);
 
-      throw new Error(
-        isHi ? 'कृपया पहले "OTP भेजें" पर क्लिक करें।' : 'Please send OTP first.'
+      markPhoneAsVerified(
+        t.otpVerifySuccess ||
+          (isHi ? 'मोबाइल नंबर सफलतापूर्वक सत्यापित हुआ!' : 'Mobile number verified successfully!')
       );
     } catch (error) {
       console.error('Firebase verify OTP error:', error);
@@ -1767,9 +1722,24 @@ const GrievanceForm = ({ onSuccessClose }) => {
     submitLockRef.current = true;
     setIsSubmitting(true);
     try {
-      // Step 3: Build FormData (including optional GPS coords) and send to backend API
+      // Step 3: Retrieve a fresh Firebase ID Token and attach it as Authorization: Bearer <idToken>
+      const idToken = auth?.currentUser
+        ? await auth.currentUser.getIdToken()
+        : firebaseIdToken;
+
+      if (!idToken) {
+        resetOtpState();
+        toast.error(
+          isHi
+            ? 'मोबाइल OTP सत्यापन आवश्यक है। कृपया दोबारा OTP सत्यापित करें।'
+            : 'Mobile OTP verification is required. Please verify OTP again.'
+        );
+        return;
+      }
+
+      // Step 4: Build FormData (including GPS coords) and send to backend API with verified ID token
       const payload = buildComplaintFormData(formData, imageFile, locationCoords);
-      const response = await submitComplaint(payload);
+      const response = await submitComplaint(payload, idToken);
       const trackingId = extractTrackingId(response);
 
       if (!trackingId) {
@@ -2483,11 +2453,7 @@ const GrievanceForm = ({ onSuccessClose }) => {
                     )}
                   </span>
                   <span className="text-slate-400">
-                    {isDevOtp ? (
-                      <span className="text-emerald-700 font-semibold">Dev Mode (123456)</span>
-                    ) : (
-                      'SMS OTP via Firebase'
-                    )}
+                    SMS OTP via Firebase
                   </span>
                 </div>
               </div>

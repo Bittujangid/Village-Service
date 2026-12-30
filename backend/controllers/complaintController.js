@@ -149,8 +149,21 @@ const escapeRegexCharacters = (text) => {
  */
 const createComplaint = async (req, res, next) => {
   try {
-    // 1. Validate and clean incoming request fields
-    const validationResult = validateComplaintInput(req.body);
+    // 1. Always trust the Firebase-verified phone number (decoded.phone_number) instead of req.body.phone
+    const verifiedPhoneInfo = normalizeIndianPhone(req.verifiedPhone);
+    if (!verifiedPhoneInfo) {
+      return res.status(400).json({
+        success: false,
+        message:
+          'सत्यापित भारतीय 10-अंकीय मोबाइल नंबर मान्य नहीं है। / Verified phone number must be a valid 10-digit Indian mobile number.'
+      });
+    }
+
+    // 2. Validate and clean incoming request fields using the verified phone number
+    const validationResult = validateComplaintInput({
+      ...req.body,
+      phone: verifiedPhoneInfo.digits
+    });
     if (validationResult.errorMessage) {
       return res.status(400).json({
         success: false,
@@ -160,7 +173,7 @@ const createComplaint = async (req, res, next) => {
 
     const complaintInput = validationResult.data;
 
-    // 2. Validate mandatory GPS coordinates and calculate village distance on the server.
+    // 3. Validate mandatory GPS coordinates and calculate village distance on the server.
     //    Any client-sent distanceKm, isOutsideVillage, or status values are ignored.
     const locationResult = evaluateComplaintLocation(req.body.latitude, req.body.longitude);
     if (!locationResult.isValid) {
@@ -170,22 +183,19 @@ const createComplaint = async (req, res, next) => {
       });
     }
 
-    // 3. Read the Cloudinary image URL if the user uploaded a photo
+    // 4. Read the Cloudinary image URL if the user uploaded a photo
     const imageUrl = extractUploadedImageUrl(req.file);
 
-    // 4. Create a tracking ID that does not already exist in MongoDB
+    // 5. Create a tracking ID that does not already exist in MongoDB
     const trackingId = await generateUniqueTrackingId();
 
-    // 5. Check whether this mobile number is filing its very first complaint
-    const normalizedPhone = normalizeIndianPhone(complaintInput.phone);
-    const phoneLookup = normalizedPhone
-      ? { $in: [normalizedPhone.digits, normalizedPhone.formatted] }
-      : complaintInput.phone;
+    // 6. Check whether this verified mobile number is filing its very first complaint
+    const phoneLookup = { $in: [verifiedPhoneInfo.digits, verifiedPhoneInfo.formatted] };
     const previousComplaintCount = await Complaint.countDocuments({ phone: phoneLookup });
     const isFirstComplaint = previousComplaintCount === 0;
 
-    // 6. Build and save the new complaint document in MongoDB (submitter counts as first supporter)
-    const initialSupporters = normalizedPhone ? [normalizedPhone.formatted] : [];
+    // 7. Build and save the new complaint document in MongoDB (submitter counts as first supporter)
+    const initialSupporters = [verifiedPhoneInfo.formatted];
 
     const newComplaint = new Complaint({
       trackingId,

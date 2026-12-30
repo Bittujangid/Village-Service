@@ -3,6 +3,7 @@ const router = express.Router();
 const complaintController = require('../controllers/complaintController');
 const { parseVoiceComplaint } = require('../controllers/voiceComplaintController');
 const upload = require('../middleware/upload');
+const verifyFirebaseToken = require('../middleware/verifyFirebaseToken');
 const { complaintLimiter, aiLimiter } = require('../middleware/rateLimiters');
 
 // @route   POST /api/complaints/parse-voice
@@ -11,9 +12,15 @@ const { complaintLimiter, aiLimiter } = require('../middleware/rateLimiters');
 router.post('/parse-voice', aiLimiter, parseVoiceComplaint);
 
 // @route   POST /api/complaints
-// @desc    Submit a new complaint with optional image
-// @access  Public
-router.post('/', complaintLimiter, upload.single('image'), complaintController.createComplaint);
+// @desc    Submit a new complaint with optional image (requires verified Firebase Phone Auth token)
+// @access  Private (Firebase Phone OTP)
+router.post(
+  '/',
+  complaintLimiter,
+  verifyFirebaseToken,
+  upload.single('image'),
+  complaintController.createComplaint
+);
 
 // @route   GET /api/complaints/public-stats
 // @desc    Get public statistics (resolved count, total wards, total complaints)
