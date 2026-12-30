@@ -13,11 +13,11 @@ const createLimitMessage = (messageHi, messageEn) => ({
   message: `${messageHi} / ${messageEn}`,
 });
 
-// 1. General API limiter: 100 requests per 1 minute per IP
+// 1. General API limiter: 200 requests per 1 minute per IP
 // Protects read routes and general /api/* endpoints from traffic spikes
 const generalLimiter = rateLimit({
   windowMs: 60 * 1000,
-  max: 100,
+  max: 200,
   standardHeaders: true,
   legacyHeaders: false,
   message: createLimitMessage(
@@ -26,11 +26,11 @@ const generalLimiter = rateLimit({
   ),
 });
 
-// 2. Complaint submission limiter: 10 requests per 15 minutes per IP
-// Prevents spam floods on POST complaint creation without blocking normal village users
+// 2. Complaint submission limiter: 30 requests per 15 minutes per IP
+// Prevents spam floods on POST complaint creation without blocking shared rural/hotspot/CGNAT IPs
 const complaintLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 10,
+  max: 30,
   standardHeaders: true,
   legacyHeaders: false,
   message: createLimitMessage(
@@ -39,11 +39,12 @@ const complaintLimiter = rateLimit({
   ),
 });
 
-// 3. Auth limiter: 5 requests per 15 minutes per IP
-// Protects Admin login and OTP verification routes from brute-force attempts
+// 3. Auth limiter: 5 failed/repeated requests per 15 minutes per IP
+// Protects Admin login and password-reset routes from brute-force attempts without penalizing successful logins
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 5,
+  skipSuccessfulRequests: true,
   standardHeaders: true,
   legacyHeaders: false,
   message: createLimitMessage(
