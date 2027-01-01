@@ -1,4 +1,4 @@
-# 🌾 GramSeva — Digital Gram Panchayat Sahari
+# 🌾Village_Service — Rural Complaint & e-Governance Portal
 
 A simple, bilingual (Hindi & English) web app that helps villagers submit complaints, track progress, and read Panchayat notices—while giving the Panchayat admin a clean dashboard to manage everything.
 
