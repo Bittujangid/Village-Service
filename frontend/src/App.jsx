@@ -5,6 +5,7 @@ import { Analytics } from '@vercel/analytics/react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { LanguageProvider } from './context/LanguageContext';
 import ErrorBoundary from './components/ErrorBoundary';
+import HelpSupportWidget from './components/HelpSupportWidget';
 
 // Direct synchronous imports for main routes:
 // Eliminates lazy-chunk download delays and connection-reset freezes on navigation
@@ -160,6 +161,7 @@ function App() {
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </Suspense>
+            <HelpSupportWidget />
             <Analytics />
           </BrowserRouter>
         </AuthProvider>

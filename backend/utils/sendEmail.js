@@ -366,9 +366,139 @@ const generateRejectionEmailHtml = ({
   `;
 };
 
+/**
+ * Format a Date object in Indian Standard Time (IST, Asia/Kolkata).
+ *
+ * @param {Date|string} [dateValue] - Timestamp to format
+ * @returns {string} Formatted IST timestamp string
+ */
+const formatIstTimestamp = (dateValue) => {
+  const dateObj = dateValue ? new Date(dateValue) : new Date();
+  return `${dateObj.toLocaleString('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: true,
+  })} IST`;
+};
+
+/**
+ * Generate responsive HTML template for Technical Help & Support Alert Email
+ *
+ * @param {object} data
+ * @param {string} data.ticketId      - Generated ticket ID (e.g. HELP-A7K2)
+ * @param {string} [data.name]        - Reporter name
+ * @param {string} [data.phone]       - Reporter phone number
+ * @param {string} [data.ward]        - Reporter ward (if provided)
+ * @param {string} data.issueType     - Issue category
+ * @param {string} data.message       - Issue description
+ * @param {string} [data.pagePath]    - Page URL/path where issue was reported
+ * @param {string} [data.userAgent]   - Browser/device User-Agent string
+ * @param {Date|string} [data.submittedAt] - Submission timestamp
+ */
+const generateSupportAlertEmailHtml = ({
+  ticketId,
+  name,
+  phone,
+  ward,
+  issueType,
+  message,
+  pagePath,
+  userAgent,
+  submittedAt,
+}) => {
+  const istTime = formatIstTimestamp(submittedAt);
+  const safeMessage = escapeHtml(message).replace(/\r?\n/g, '<br>');
+  const safePhone = phone ? escapeHtml(phone) : 'Not provided';
+  const safeWard = ward ? escapeHtml(ward) : 'Not provided';
+  const safeName = name ? escapeHtml(name) : 'Anonymous / Not provided';
+  const safePath = pagePath ? escapeHtml(pagePath) : 'Not provided';
+  const safeAgent = userAgent ? escapeHtml(userAgent) : 'Not provided';
+
+  return `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Technical Support Alert #${escapeHtml(ticketId)} | GramSeva</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f1f5f9; margin: 0; padding: 20px; color: #1e293b; }
+    .container { max-width: 620px; margin: 0 auto; background: #ffffff; border-radius: 16px; overflow: hidden; border: 1px solid #e2e8f0; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08); }
+    .header { background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); padding: 24px 28px; color: #ffffff; }
+    .header-tag { display: inline-block; background: rgba(245, 158, 11, 0.18); border: 1px solid rgba(251, 191, 36, 0.45); color: #fde68a; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 10px; border-radius: 999px; margin-bottom: 10px; }
+    .header h1 { margin: 0; font-size: 20px; font-weight: 800; }
+    .header p { margin: 4px 0 0 0; font-size: 13px; color: #cbd5e1; }
+    .content { padding: 26px 28px; }
+    .ticket-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px 16px; margin-bottom: 20px; }
+    .ticket-id { font-family: monospace; font-size: 20px; font-weight: 800; color: #0f172a; letter-spacing: 1px; }
+    .issue-badge { display: inline-block; background: #eef2ff; color: #3730a3; border: 1px solid #c7d2fe; border-radius: 999px; padding: 5px 12px; font-size: 12px; font-weight: 700; }
+    .details-table { width: 100%; border-collapse: collapse; margin: 12px 0 20px 0; }
+    .details-table td { padding: 9px 12px; font-size: 13px; border-bottom: 1px solid #f1f5f9; vertical-align: top; }
+    .details-table td:first-child { font-weight: 600; color: #64748b; width: 34%; white-space: nowrap; }
+    .message-box { background: #fffbeb; border-left: 4px solid #f59e0b; border-radius: 8px; padding: 14px 16px; margin: 18px 0; font-size: 14px; color: #1e293b; line-height: 1.6; }
+    .message-label { font-size: 11px; font-weight: 700; color: #92400e; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+    .meta-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 14px; font-size: 12px; color: #475569; line-height: 1.5; word-break: break-word; }
+    .meta-box strong { color: #0f172a; }
+    .footer { background: #f8fafc; padding: 16px 24px; text-align: center; font-size: 11px; color: #94a3b8; border-top: 1px solid #e2e8f0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="header-tag">Technical Support Alert</div>
+      <h1>GramSeva Portal &mdash; Issue Report</h1>
+      <p>Gram Panchayat Sahari (sahari.com.cv)</p>
+    </div>
+    <div class="content">
+      <div class="ticket-row">
+        <div>
+          <div style="font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase;">Ticket ID</div>
+          <div class="ticket-id">#${escapeHtml(ticketId)}</div>
+        </div>
+        <div style="text-align:right;">
+          <span class="issue-badge">${escapeHtml(issueType)}</span>
+          <div style="font-size:11px;color:#64748b;margin-top:6px;">${escapeHtml(istTime)}</div>
+        </div>
+      </div>
+
+      <table class="details-table">
+        <tr><td>Name</td><td>${safeName}</td></tr>
+        <tr><td>Phone</td><td>${safePhone}</td></tr>
+        <tr><td>Ward</td><td>${safeWard}</td></tr>
+        <tr><td>Issue Type</td><td>${escapeHtml(issueType)}</td></tr>
+      </table>
+
+      <div class="message-box">
+        <div class="message-label">User Message</div>
+        <div>${safeMessage}</div>
+      </div>
+
+      <div class="meta-box">
+        <div style="margin-bottom:6px;"><strong>Page Path / URL:</strong> ${safePath}</div>
+        <div><strong>Browser / Device:</strong> ${safeAgent}</div>
+      </div>
+    </div>
+    <div class="footer">
+      Sent automatically by GramSeva Technical Help &amp; Support alert system.<br>
+      Timestamp: ${escapeHtml(istTime)}
+    </div>
+  </div>
+</body>
+</html>
+  `;
+};
+
 module.exports = {
   sendEmail,
+  escapeHtml,
+  formatIstTimestamp,
   generateResetPasswordEmailHtml,
   generateResolutionEmailHtml,
   generateRejectionEmailHtml,
+  generateSupportAlertEmailHtml,
 };

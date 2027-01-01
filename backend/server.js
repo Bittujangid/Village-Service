@@ -9,6 +9,7 @@ const noticeRoutes = require('./routes/noticeRoutes');
 const directoryRoutes = require('./routes/directoryRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const aiRoutes = require('./routes/aiRoutes');
+const supportRoutes = require('./routes/supportRoutes');
 
 // Import middleware
 const errorHandler = require('./middleware/errorHandler');
@@ -79,6 +80,7 @@ app.use('/api/notices', noticeRoutes);
 app.use('/api/directory', directoryRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/ai', aiRoutes);
+app.use('/api/support-alert', supportRoutes);
 
 // 404 Route Handler for undefined endpoints
 app.use((req, res, next) => {

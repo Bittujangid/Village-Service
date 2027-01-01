@@ -14,10 +14,12 @@ import {
   Users,
   ChevronRight,
   Sparkles,
-  Globe
+  Globe,
+  HelpCircle
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useLang } from '../context/LanguageContext';
+import { openHelpModal } from './HelpSupportWidget';
 import toast from 'react-hot-toast';
 
 const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
@@ -192,6 +194,16 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
                   aria-label="Refresh Portal"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 transition-transform duration-300 group-hover/refresh:rotate-180 ${isRefreshing ? 'animate-spin' : ''}`} />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={openHelpModal}
+                  className="p-1.5 rounded-full hover:bg-white/15 text-slate-200 hover:text-amber-200 transition-colors duration-150 active:scale-95 select-none touch-manipulation focus:outline-none focus:ring-2 focus:ring-indigo-400/50 cursor-pointer"
+                  title={lang === 'hi' ? 'मदद और तकनीकी सहायता' : 'Help & Support'}
+                  aria-label={lang === 'hi' ? 'मदद और तकनीकी सहायता' : 'Help & Support'}
+                >
+                  <HelpCircle className="w-3.5 h-3.5" />
                 </button>
 
                 <span className="h-4 w-px bg-white/15 mx-0.5" aria-hidden="true" />
@@ -484,6 +496,27 @@ const Navbar = ({ onOpenGrievance, onOpenTrack }) => {
                         {lang === 'hi' ? 'डेटा रीफ्रेश करें' : 'Refresh Portal Data'}
                       </span>
                     </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      openHelpModal();
+                    }}
+                    className={`w-full px-3 py-2.5 rounded-xl hover:bg-slate-50 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] delay-200 flex items-center justify-between text-slate-800 font-semibold text-sm cursor-pointer ${
+                      mobileMenuOpen ? 'translate-x-0 opacity-100' : 'translate-x-4 opacity-0'
+                    }`}
+                  >
+                    <span className="flex items-center gap-3 min-w-0">
+                      <span className="w-9 h-9 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center shrink-0">
+                        <HelpCircle className="w-4 h-4" />
+                      </span>
+                      <span className="truncate">
+                        {lang === 'hi' ? 'मदद / तकनीकी सहायता' : 'Help & Support'}
+                      </span>
+                    </span>
+                    <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
                   </button>
                 </div>
               </div>

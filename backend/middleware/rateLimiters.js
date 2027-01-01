@@ -66,9 +66,23 @@ const aiLimiter = rateLimit({
   ),
 });
 
+// 5. Support alert limiter: 5 requests per 15 minutes per IP
+// Prevents spam floods on the technical Help & Support email alert endpoint
+const supportLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: createLimitMessage(
+    'आपने कुछ ही समय में बहुत अधिक सहायता अनुरोध भेजे हैं। कृपया 15 मिनट बाद पुनः प्रयास करें।',
+    'Too many support requests sent from this network. Please try again after 15 minutes.'
+  ),
+});
+
 module.exports = {
   generalLimiter,
   complaintLimiter,
   authLimiter,
   aiLimiter,
+  supportLimiter,
 };
