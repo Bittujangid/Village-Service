@@ -1,189 +1,133 @@
-# 🌾 GramSeva — ग्राम पंचायत शिकायत निवारण एवं ई-शासन पोर्टल
+# 🌾 GramSeva — Digital Gram Panchayat Sahari
 
-> **Indian Village Governance & Grievance Web Application**  
-> Built for rural citizens and Gram Panchayat administration.
+A simple, bilingual (Hindi & English) web app that helps villagers submit complaints, track progress, and read Panchayat notices—while giving the Panchayat admin a clean dashboard to manage everything.
 
 ---
 
-## 🗂️ Project Structure
+## ✨ Key Features
 
-```
-VILLAEGE-WEB/
-├── backend/        # Node.js + Express + MongoDB REST API
-└── frontend/       # React 18 + Vite + Tailwind CSS (Hindi UI)
-```
+### For Citizens
+- **Bilingual (Hindi / English):** Switch languages anytime across the entire app, forms, badges, and receipts.
+- **Installable App (PWA):** Add it directly to your phone's home screen. Updates happen automatically in the background without stale caches.
+- **Notice Board:** View the latest Panchayat announcements with time/date tags, read-more toggle, and WhatsApp share button.
+- **Easy Complaint Filing & Tracking:**
+  - **Mobile Verification:** Uses Firebase Phone OTP (with an optional dev OTP mode for local testing).
+  - **AI Helpers:** Speak in Hindi/Hinglish to auto-fill the form, or upload a photo (JPG/PNG/WebP up to 5 MB) so Gemini AI can write the description for you.
+  - **No Duplicate Spam:** Shows similar open complaints in the same ward so citizens can simply click **+1 Support** instead of filing again.
+  - **GPS Check:** Gently flags complaints based on distance from the village center (1.3 km radius).
+  - **QR Receipt & Live Tracker:** Gives a `GR-XXXX` tracking ID with a QR code and tracks progress step by step (*Pending → Under Review → Scheduled → Forwarded → Resolved / Rejected*).
+- **Village Directory:** Quick contact list for the Sarpanch and all 7 Ward Panch members.
+- **Private Help & Support (`?`):** Bilingual floating button with 4 quick FAQs and a technical issue form. Sends an alert straight to the support email (`#HELP-XXXX`) without showing anyone's personal phone or email.
+
+### For Admin (`/admin/dashboard`)
+- **Secure Login:** JWT stored only for the current browser tab (`sessionStorage`), plus a 2FA PIN, login rate limiting, and email password reset.
+- **Manage Complaints:** Filter by ward/status, sort by newest or most supported, view photos and GPS flags, update status/remarks, and auto-send bilingual Resolution/Rejection emails.
+- **Analytics & PDF Reports:** Interactive 7-ward heatmap, Recharts graphs, and downloadable monthly PDF reports.
+- **Manage Notices:** Create, edit, and delete public Panchayat notices.
 
 ---
 
 ## ⚙️ Tech Stack
 
-| Layer      | Technology                                              |
-|------------|---------------------------------------------------------|
-| Frontend   | React 18, Vite 5, Tailwind CSS 3, React Router v6      |
-| Backend    | Node.js 18+, Express 4, Mongoose 8                     |
-| Database   | MongoDB                                                 |
-| Auth       | JWT (7-day tokens), bcryptjs                           |
-| File Upload| Multer + Cloudinary (multer-storage-cloudinary)         |
-| UI Icons   | Lucide React                                            |
-| Toasts     | React Hot Toast                                         |
-| Font       | Noto Sans Devanagari (Google Fonts)                    |
+| Part | Tools Used |
+| :--- | :--- |
+| **Frontend** | React 18, Vite 5, Tailwind CSS 3, React Router v6, Axios, Lucide React, React Hot Toast |
+| **PWA & Extras** | `vite-plugin-pwa`, `qrcode.react`, `canvas-confetti`, `jspdf`, `html2canvas`, Recharts, Vercel Analytics |
+| **Backend** | Node.js, Express 4, Mongoose 8, `express-rate-limit`, `express-validator`, CORS |
+| **Database & Images** | MongoDB, Cloudinary, Multer |
+| **Auth & Security** | Firebase Phone Auth (Client + Admin SDK), JWT, bcryptjs |
+| **AI & Email** | Google Gemini API, Nodemailer SMTP (optional Brevo HTTP API) |
 
 ---
 
-## 🚀 Quick Start
+## 🗂️ Project Structure
 
-### Prerequisites
-- Node.js 18+
-- MongoDB (local or MongoDB Atlas)
-- Cloudinary account (for photo uploads — free tier works)
+```text
+VILLAEGE-WEB/
+├── backend/
+│   ├── config/          # Database setup
+│   ├── controllers/     # Complaints, AI, notices, directory, admin, support
+│   ├── middleware/      # Auth, Firebase verify, rate limits, file upload, errors
+│   ├── models/          # MongoDB schemas (Admin, Complaint, Directory, Notice)
+│   ├── routes/          # API routes (/api/*)
+│   ├── scripts/         # Seed scripts (admin & directory)
+│   ├── utils/           # Tracking ID, geofence, email templates
+│   └── server.js        # App entry point
+├── frontend/
+│   ├── public/          # App icons & static assets
+│   └── src/
+│       ├── api/         # Axios setup & API calls
+│       ├── components/  # UI, forms, tracker, HelpModal, admin charts/heatmap
+│       ├── context/     # Auth & Language contexts
+│       ├── pages/       # CitizenHome, AdminLogin, AdminDashboard, Password Reset
+│       ├── utils/       # Status helpers
+│       ├── App.jsx
+│       └── main.jsx     # PWA auto-update listener
+└── vercel.json          # Build, cache headers & routing config
 
-### 1. Clone & Configure Backend
+### 🚀 Quick Local Setup
+You need: Node.js 18+, MongoDB (local or Atlas), Cloudinary account, and Firebase Phone Auth (or dev OTP mode).
 
-```bash
+1. Backend
+Bash
 cd backend
+cp .env.example .env   # Fill in your keys
+npm install
+npm run seed:admin     # Optional: one-time admin seed
+npm run seed:directory # Optional: one-time directory seed
+npm run dev            # Runs on http://localhost:5000
 
-# Copy and fill environment variables
-cp .env.example .env
-```
+2. Frontend
+Bash
+cd frontend
+cp .env.example .env   # Fill in your keys
+npm install
+npm run dev            # Runs on http://localhost:3000 (proxies /api to 5000)
+Production build:
 
-Edit `backend/.env`:
-```env
+Bash
+npm run build --prefix frontend
+🔐 Environment Variables
+Backend (backend/.env)
+Code snippet
 PORT=5000
-MONGODB_URI=mongodb://127.0.0.1:27017/gramseva
-JWT_SECRET=your_super_secret_key_change_this
+MONGODB_URI=mongodb://localhost:27017/gramseva
+JWT_SECRET=your_super_secret_jwt_key_change_this
+FRONTEND_URL=http://localhost:5173
+
+# Cloudinary
 CLOUDINARY_CLOUD_NAME=your_cloud_name
 CLOUDINARY_API_KEY=your_api_key
 CLOUDINARY_API_SECRET=your_api_secret
-FRONTEND_URL=http://localhost:5173
-```
 
-```bash
-npm install
+# Email (SMTP / Optional Brevo API)
+EMAIL_HOST=smtp.gmail.com
+EMAIL_PORT=587
+EMAIL_USER=your-email@gmail.com
+EMAIL_PASS=your-gmail-app-password
+EMAIL_FROM="ग्राम पंचायत सहरी पोर्टल <no-reply@gramseva.in>"
+ADMIN_EMAIL=admin@gramseva.in
+SUPPORT_ALERT_EMAIL=your-support-email@example.com
+BREVO_API_KEY=your_optional_brevo_key
 
-# Seed default admin and village directory
-npm run seed:admin       # Creates: username=sarpanch, password=Sarpanch@123
-npm run seed:directory   # Seeds 6 village contacts
+# Gemini AI
+GEMINI_API_KEY=your_gemini_api_key_here
 
-# Start dev server (port 5000)
-npm run dev
-```
+# Village Geofence
+VILLAGE_CENTER_LAT=27.303300
+VILLAGE_CENTER_LNG=76.939014
+VILLAGE_RADIUS_KM=1.3
 
-### 2. Configure & Start Frontend
+# Firebase Admin SDK
+FIREBASE_PROJECT_ID=your_firebase_project_id
+FIREBASE_CLIENT_EMAIL=firebase-adminsdk-xxxxx@your_project.iam.gserviceaccount.com
+FIREBASE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\nYOUR_PRIVATE_KEY_HERE\n-----END PRIVATE KEY-----\n"
 
-```bash
-cd frontend
-npm install
-npm run dev              # Starts on http://localhost:5173
-```
+# Dev OTP (keep false in production)
+ALLOW_DEV_OTP=false
+Frontend (frontend/.env)
+VITE_API_URL
 
----
+VITE_FIREBASE_API_KEY, VITE_FIREBASE_AUTH_DOMAIN, VITE_FIREBASE_PROJECT_ID, VITE_FIREBASE_STORAGE_BUCKET, VITE_FIREBASE_MESSAGING_SENDER_ID, VITE_FIREBASE_APP_ID
 
-## 🔑 Default Admin Credentials
-
-| Field    | Value         |
-|----------|---------------|
-| Username | `sarpanch`    |
-| Password | `Sarpanch@123`|
-| URL      | `/admin/login`|
-
-> ⚠️ **Change the password** after first login in production.
-
----
-
-## 📡 API Endpoints
-
-### Public Routes (No Auth Required)
-
-| Method | Endpoint                            | Description                                  |
-|--------|-------------------------------------|----------------------------------------------|
-| POST   | `/api/complaints`                   | Submit grievance (multipart/form-data)       |
-| GET    | `/api/complaints/track/:identifier` | Track by Tracking ID or phone number         |
-| GET    | `/api/notices`                      | Get latest 5 active notices                  |
-| GET    | `/api/directory`                    | Get all village contacts                     |
-| GET    | `/api/health`                       | Health check                                 |
-
-### Admin Routes (JWT Bearer Token Required)
-
-| Method | Endpoint                            | Description                                  |
-|--------|-------------------------------------|----------------------------------------------|
-| POST   | `/api/admin/login`                  | Login and get JWT token                      |
-| GET    | `/api/admin/complaints`             | Paginated complaints (filter by status/ward) |
-| PATCH  | `/api/admin/complaints/:id/status`  | Update status + admin remarks                |
-| GET    | `/api/admin/stats`                  | Dashboard KPI counts                         |
-| POST   | `/api/notices`                      | Publish a new notice                         |
-| DELETE | `/api/notices/:id`                  | Archive/delete a notice                      |
-
----
-
-## 🎨 Frontend Pages & Features
-
-### Citizen Portal (`/`)
-- **नोटिस बोर्ड** — Latest Panchayat announcements with WhatsApp share
-- **शिकायत दर्ज करें** — Frictionless complaint form (no login required)
-  - Ward pills (1–15), category cards with emoji, photo upload
-  - Returns `GR-XXXX` tracking ID with WhatsApp save button
-- **स्थिति ट्रैकर** — 4-step visual stepper, search by ID or phone
-- **संपर्क सूची** — Emergency contacts with one-tap `tel:` call buttons
-
-### Admin Dashboard (`/admin/dashboard`)
-- **KPI Cards** — Total / Pending / In Progress / Resolved counts
-- **Complaints Table** — Filter by status & ward, image lightbox, direct call button, inline status + remarks update
-- **Notices Tab** — Publish and manage village announcements
-
----
-
-## 🗄️ Database Models
-
-| Model       | Key Fields                                                          |
-|-------------|---------------------------------------------------------------------|
-| `Complaint` | trackingId (GR-XXXX), citizenName, phone, wardNumber, category, imageUrl, status, adminRemarks |
-| `Notice`    | title, description, category, isActive                             |
-| `Directory` | name, role, phone, department, priority                            |
-| `Admin`     | username, password (bcrypt), role                                  |
-
----
-
-## 🏗️ Architecture
-
-```
-                    ┌─────────────────────┐
-                    │   React Frontend     │
-                    │  (Vite, port 5173)   │
-                    └────────┬────────────┘
-                             │  /api/* (proxied in dev)
-                    ┌────────▼────────────┐
-                    │   Express Backend    │
-                    │   (port 5000)        │
-                    └──────┬──────┬───────┘
-                           │      │
-              ┌────────────▼─┐  ┌─▼──────────┐
-              │   MongoDB    │  │  Cloudinary │
-              │  (gramseva)  │  │  (images)   │
-              └──────────────┘  └─────────────┘
-```
-
----
-
-## 📱 Mobile-First Design
-
-- All touch targets ≥ 48px height
-- Full-screen modals on mobile
-- Horizontal scroll tables on small screens
-- Noto Sans Devanagari for crisp Hindi rendering
-- WhatsApp deep links for rural share-ability
-
----
-
-## 🌐 Deployment Notes
-
-For production deployment:
-1. Set `NODE_ENV=production` in backend `.env`
-2. Build frontend: `npm run build` in `frontend/`
-3. Serve `frontend/dist/` via Express static or a CDN
-4. Use MongoDB Atlas for cloud database
-5. Set real Cloudinary credentials
-6. Use a strong random `JWT_SECRET`
-
----
-
-*GramSeva — डिजिटल इंडिया की ओर एक कदम | A step towards Digital India*
+VITE_ALLOW_DEV_OTP (false in production)
