@@ -23,7 +23,7 @@ const ISSUE_TYPES = [
   { value: 'OTP', labelHi: 'OTP प्राप्त नहीं हो रहा / सत्यापन समस्या', labelEn: 'OTP not received / verification issue' },
   { value: 'Photo Upload', labelHi: 'फोटो अपलोड या कैमरे में समस्या', labelEn: 'Photo upload or camera issue' },
   { value: 'Voice Typing', labelHi: 'बोलकर लिखने (Voice Typing) में समस्या', labelEn: 'Voice typing / microphone issue' },
-  { value: 'Login', labelHi: 'प्रशासन लॉगिन या पासवर्ड समस्या', labelEn: 'Login or password issue' },
+  { value: 'Track Status', labelHi: 'शिकायत स्थिति / ट्रैकिंग समस्या', labelEn: 'Complaint tracking / status issue' },
   { value: 'Other', labelHi: 'अन्य तकनीकी समस्या', labelEn: 'Other technical issue' },
 ];
 
@@ -137,14 +137,33 @@ const HelpModal = ({ isOpen, onClose }) => {
     event.preventDefault();
     if (submitLockRef.current || isSubmitting) return;
 
-    const trimmedMessage = form.message.trim();
+    const trimmedName = form.name.trim();
     const trimmedPhone = form.phone.trim();
+    const trimmedMessage = form.message.trim();
 
-    if (trimmedPhone && !/^[6-9]\d{9}$/.test(trimmedPhone)) {
+    if (!trimmedName) {
       setFieldError(
         isHi
-          ? 'कृपया सही 10 अंकों का मोबाइल नंबर दर्ज करें या खाली छोड़ें।'
-          : 'Please enter a valid 10-digit mobile number or leave it blank.'
+          ? 'कृपया अपना नाम दर्ज करें।'
+          : 'Please enter your name.'
+      );
+      return;
+    }
+
+    if (!trimmedPhone) {
+      setFieldError(
+        isHi
+          ? 'कृपया अपना 10 अंकों का मोबाइल नंबर दर्ज करें।'
+          : 'Please enter your 10-digit mobile number.'
+      );
+      return;
+    }
+
+    if (!/^[6-9]\d{9}$/.test(trimmedPhone)) {
+      setFieldError(
+        isHi
+          ? 'कृपया सही 10 अंकों का मोबाइल नंबर दर्ज करें।'
+          : 'Please enter a valid 10-digit mobile number.'
       );
       return;
     }
@@ -164,7 +183,7 @@ const HelpModal = ({ isOpen, onClose }) => {
 
     try {
       const payload = {
-        name: form.name.trim(),
+        name: trimmedName,
         phone: trimmedPhone,
         ward: form.ward ? `Ward ${form.ward}` : '',
         issueType: form.issueType,
@@ -335,11 +354,12 @@ const HelpModal = ({ isOpen, onClose }) => {
                       htmlFor="help-name"
                       className="block text-xs font-semibold text-slate-700 mb-1"
                     >
-                      {isHi ? 'नाम (वैकल्पिक)' : 'Name (Optional)'}
+                      {isHi ? 'नाम *' : 'Name *'}
                     </label>
                     <input
                       id="help-name"
                       type="text"
+                      required
                       value={form.name}
                       onChange={handleChange('name')}
                       maxLength={100}
@@ -353,12 +373,13 @@ const HelpModal = ({ isOpen, onClose }) => {
                       htmlFor="help-phone"
                       className="block text-xs font-semibold text-slate-700 mb-1"
                     >
-                      {isHi ? 'मोबाइल नंबर (वैकल्पिक)' : 'Phone (Optional)'}
+                      {isHi ? 'मोबाइल नंबर *' : 'Phone *'}
                     </label>
                     <input
                       id="help-phone"
                       type="tel"
                       inputMode="numeric"
+                      required
                       value={form.phone}
                       onChange={handleChange('phone')}
                       maxLength={10}

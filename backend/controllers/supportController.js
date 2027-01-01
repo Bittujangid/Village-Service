@@ -1,7 +1,7 @@
 const crypto = require('crypto');
 const { sendEmail, formatIstTimestamp, generateSupportAlertEmailHtml } = require('../utils/sendEmail');
 
-const ALLOWED_ISSUE_TYPES = ['OTP', 'Photo Upload', 'Voice Typing', 'Login', 'Other'];
+const ALLOWED_ISSUE_TYPES = ['OTP', 'Photo Upload', 'Voice Typing', 'Track Status', 'Other'];
 const TICKET_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 // Generate a short, human-readable ticket ID like HELP-A7K2
@@ -14,11 +14,11 @@ const generateTicketId = () => {
   return `HELP-${suffix}`;
 };
 
-// Normalize optional Indian phone numbers cleanly without failing valid formatting
-const normalizeOptionalPhone = (rawPhone) => {
-  if (typeof rawPhone !== 'string') return { valid: true, value: '' };
+// Validate and normalize a required 10-digit Indian mobile number
+const normalizeRequiredPhone = (rawPhone) => {
+  if (typeof rawPhone !== 'string') return { valid: false, value: '' };
   const trimmed = rawPhone.trim();
-  if (!trimmed) return { valid: true, value: '' };
+  if (!trimmed) return { valid: false, value: '' };
 
   const digitsOnly = trimmed.replace(/\D/g, '');
   if (digitsOnly.length === 10 && /^[6-9]/.test(digitsOnly)) {
@@ -73,12 +73,20 @@ const createSupportAlert = async (req, res) => {
       });
     }
 
-    // Validate optional phone
-    const phoneCheck = normalizeOptionalPhone(body.phone);
+    // Validate required name
+    if (!name) {
+      return res.status(400).json({
+        success: false,
+        message: 'कृपया अपना नाम दर्ज करें। / Please enter your name.',
+      });
+    }
+
+    // Validate required 10-digit Indian phone number
+    const phoneCheck = normalizeRequiredPhone(body.phone);
     if (!phoneCheck.valid) {
       return res.status(400).json({
         success: false,
-        message: 'कृपया सही 10 अंकों का मोबाइल नंबर दर्ज करें या इसे खाली छोड़ें। / Please enter a valid 10-digit mobile number or leave it blank.',
+        message: 'कृपया सही 10 अंकों का मोबाइल नंबर दर्ज करें। / Please enter a valid 10-digit mobile number.',
       });
     }
 
